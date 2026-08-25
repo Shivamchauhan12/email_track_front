@@ -9,10 +9,16 @@ export default function Contacts() {
   const [showBulk, setShowBulk] = useState(false);
   const [newContact, setNewContact] = useState({ email: '', firstName: '', lastName: '', company: '', tags: '' });
   const [bulkText, setBulkText] = useState('');
+  const [bulkListOption, setBulkListOption] = useState('none');
+  const [bulkNewListName, setBulkNewListName] = useState('');
+  const [bulknewListDesc, setBulknewListDesc] = useState('');
+  const [bulkSelectedListId, setBulkSelectedListId] = useState('');
+  const [availableLists, setAvailableLists] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetchContacts();
+    fetchLists();
   }, [search]);
 
   const fetchContacts = async () => {
@@ -23,6 +29,15 @@ export default function Contacts() {
       console.error(err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchLists = async () => {
+    try {
+      const res = await api.get('/api/lists?limit=100');
+      setAvailableLists(res.data.lists || []);
+    } catch (err) {
+      console.error('Failed to fetch lists:', err);
     }
   };
 
@@ -42,15 +57,33 @@ export default function Contacts() {
     e.preventDefault();
     try {
       const lines = bulkText.trim().split('\n');
-      const contacts = lines.map(line => {
+      const contactsData = lines.map(line => {
         const [email, firstName, lastName, company, tags] = line.split(',').map(s => s.trim());
         return { email, firstName, lastName, company, tags };
       }).filter(c => c.email);
-      const res = await api.post('/api/contacts/bulk', { contacts });
-      alert(`Created: ${res.data.created}, Skipped: ${res.data.skipped}`);
+
+      const res = await api.post('/api/contacts/bulk', {
+        contacts: contactsData,
+        listOption: bulkListOption,
+        listId: bulkSelectedListId,
+        newListName: bulkNewListName,
+        listDescription: bulknewListDesc
+      });
+
+      let alertMsg = `Import completed!\n• Created: ${res.data.created}\n• Skipped (existing): ${res.data.skipped}`;
+      if (res.data.listId) {
+        alertMsg += `\n• Added to List ID: ${res.data.listId}`;
+      }
+
+      alert(alertMsg);
       setShowBulk(false);
       setBulkText('');
+      setBulkNewListName('');
+      setBulknewListDesc('');
+      setBulkSelectedListId('');
+      setBulkListOption('none');
       fetchContacts();
+      fetchLists();
     } catch (err) {
       alert('Bulk import failed');
     }
@@ -111,16 +144,105 @@ export default function Contacts() {
       )}
 
       {showBulk && (
-        <div className="card p-4 sm:p-6">
-          <h3 className="font-semibold text-base sm:text-lg mb-1">Bulk Import</h3>
-          <p className="text-xs sm:text-sm text-gray-500 mb-4">Format: email, firstName, lastName, company, tags (one per line)</p>
+        <div className="card p-4 sm:p-6 space-y-4">
+          <h3 className="font-semibold text-base sm:text-lg mb-1">Bulk Import Contacts</h3>
+          <p className="text-xs sm:text-sm text-gray-500">Format: email, firstName, lastName, company, tags (one per line)</p>
+
           <form onSubmit={handleBulk} className="space-y-4">
-            <textarea className="input font-mono text-xs sm:text-sm" rows={5} value={bulkText}
+            <textarea
+              className="input font-mono text-xs sm:text-sm"
+              rows={5}
+              value={bulkText}
               onChange={e => setBulkText(e.target.value)}
-              placeholder="john@example.com, John, Doe, Acme Inc, lead&#10;jane@example.com, Jane, Smith, Tech Corp, customer" />
+              placeholder="john@example.com, John, Doe, Acme Inc, lead&#10;jane@example.com, Jane, Smith, Tech Corp, customer"
+              required
+            />
+
+            {/* List Import Options */}
+            <div className="p-3 bg-gray-50 rounded-lg border border-gray-200 space-y-3">
+              <label className="label mb-1 text-gray-800 font-semibold">List Assignment Option</label>
+              <div className="flex flex-col sm:flex-row gap-3 text-xs sm:text-sm">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="listOption"
+                    value="none"
+                    checked={bulkListOption === 'none'}
+                    onChange={() => setBulkListOption('none')}
+                    className="text-blue-600"
+                  />
+                  <span>Don't add to a list</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="listOption"
+                    value="create"
+                    checked={bulkListOption === 'create'}
+                    onChange={() => setBulkListOption('create')}
+                    className="text-blue-600"
+                  />
+                  <span>Create a new list</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="listOption"
+                    value="existing"
+                    checked={bulkListOption === 'existing'}
+                    onChange={() => setBulkListOption('existing')}
+                    className="text-blue-600"
+                  />
+                  <span>Add to existing list</span>
+                </label>
+              </div>
+
+              {bulkListOption === 'create' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                  <input
+                    type="text"
+                    placeholder="New List Name *"
+                    className="input text-xs sm:text-sm"
+                    required
+                    value={bulkNewListName}
+                    onChange={e => setBulkNewListName(e.target.value)}
+                  />
+                  <input
+                    type="text"
+                    placeholder="List Description (optional)"
+                    className="input text-xs sm:text-sm"
+                    value={bulknewListDesc}
+                    onChange={e => setBulknewListDesc(e.target.value)}
+                  />
+                </div>
+              )}
+
+              {bulkListOption === 'existing' && (
+                <div className="pt-2">
+                  <select
+                    className="input text-xs sm:text-sm"
+                    value={bulkSelectedListId}
+                    onChange={e => setBulkSelectedListId(e.target.value)}
+                    required
+                  >
+                    <option value="">-- Select an Existing List --</option>
+                    {availableLists.map(l => (
+                      <option key={l.id} value={l.id}>
+                        {l.name} ({l._count?.contacts || 0} users)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+
             <div className="flex gap-2">
-              <button type="submit" className="btn-primary text-xs sm:text-sm py-2 px-6">Import</button>
-              <button type="button" onClick={() => setShowBulk(false)} className="btn-secondary text-xs sm:text-sm py-2 px-6">Cancel</button>
+              <button type="submit" className="btn-primary text-xs sm:text-sm py-2 px-6">
+                Complete Import
+              </button>
+              <button type="button" onClick={() => setShowBulk(false)} className="btn-secondary text-xs sm:text-sm py-2 px-6">
+                Cancel
+              </button>
             </div>
           </form>
         </div>

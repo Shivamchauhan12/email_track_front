@@ -7,6 +7,7 @@ import Campaigns from './pages/Campaigns';
 import CreateCampaign from './pages/CreateCampaign';
 import CampaignDetail from './pages/CampaignDetail';
 import Contacts from './pages/Contacts';
+import Lists from './pages/Lists';
 import Analytics from './pages/Analytics';
 import Templates from './pages/Templates';
 
@@ -20,6 +21,7 @@ export default function App() {
         <Route path="campaigns/new" element={<CreateCampaign />} />
         <Route path="campaigns/:id" element={<CampaignDetail />} />
         <Route path="templates" element={<Templates />} />
+        <Route path="lists" element={<Lists />} />
         <Route path="contacts" element={<Contacts />} />
         <Route path="analytics" element={<Analytics />} />
       </Route>

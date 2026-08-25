@@ -1,12 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
-import { ArrowLeft, Link as LinkIcon, Tag } from 'lucide-react';
+import { ArrowLeft, Link as LinkIcon, Tag, ListFilter, Search, UserPlus, X, Edit3, Check, Users } from 'lucide-react';
 
 export default function CreateCampaign() {
   const navigate = useNavigate();
-  const [contacts, setContacts] = useState([]);
-  const [selectedContacts, setSelectedContacts] = useState([]);
   const [form, setForm] = useState({
     name: '',
     subject: '',
@@ -15,19 +13,48 @@ export default function CreateCampaign() {
     bodyHtml: '',
     bodyText: ''
   });
+
+  // Recipient selection states
+  const [selectedListId, setSelectedListId] = useState('');
+  const [availableLists, setAvailableLists] = useState([]);
+  const [selectedContacts, setSelectedContacts] = useState([]); // full objects or list of contacts
   const [detectedLinks, setDetectedLinks] = useState([]);
   const [linkNames, setLinkNames] = useState({});
   const [saving, setSaving] = useState(false);
 
-  // Templates Modal State
+  // User search states (debounced)
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+
+  // Templates modal state
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [templates, setTemplates] = useState({ defaults: [], custom: [] });
 
+  // Edit List Modal state (for editing list inline while preparing campaign)
+  const [showEditListModal, setShowEditListModal] = useState(false);
+  const [editingList, setEditingList] = useState(null);
+  const [editListForm, setEditListForm] = useState({ name: '', description: '' });
+  const [editListContactIds, setEditListContactIds] = useState([]);
+  const [editListSearch, setEditListSearch] = useState('');
+  const [editListSearchContacts, setEditListSearchContacts] = useState([]);
+
   useEffect(() => {
-    fetchContacts();
+    fetchLists();
     fetchTemplates();
   }, []);
 
+  // Fetch available lists
+  const fetchLists = async () => {
+    try {
+      const res = await api.get('/api/lists?limit=100');
+      setAvailableLists(res.data.lists || []);
+    } catch (err) {
+      console.error('Failed to fetch lists:', err);
+    }
+  };
+
+  // Fetch templates
   const fetchTemplates = async () => {
     try {
       const res = await api.get('/api/templates');
@@ -37,13 +64,72 @@ export default function CreateCampaign() {
     }
   };
 
-  const applyTemplate = (t) => {
-    setForm(prev => ({
-      ...prev,
-      subject: prev.subject || t.subject || '',
-      bodyHtml: t.bodyHtml || ''
-    }));
-    setShowTemplateModal(false);
+  // Debounced user search
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (searchQuery.trim()) {
+        performUserSearch(searchQuery);
+      } else {
+        fetchInitialContacts();
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  const fetchInitialContacts = async () => {
+    try {
+      setSearchLoading(true);
+      const res = await api.get('/api/contacts?limit=50');
+      setSearchResults(res.data.contacts || []);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSearchLoading(false);
+    }
+  };
+
+  const performUserSearch = async (query) => {
+    try {
+      setSearchLoading(true);
+      const res = await api.get(`/api/contacts?search=${encodeURIComponent(query)}&limit=50`);
+      setSearchResults(res.data.contacts || []);
+    } catch (err) {
+      console.error('Search error:', err);
+    } finally {
+      setSearchLoading(false);
+    }
+  };
+
+  // When user selects a List from dropdown
+  const handleListSelect = async (listId) => {
+    setSelectedListId(listId);
+    if (!listId) return;
+
+    try {
+      const res = await api.get(`/api/lists/${listId}?limit=1000`);
+      const listContacts = res.data.contacts || [];
+
+      // Merge list contacts with currently selected contacts without duplicates
+      setSelectedContacts(prev => {
+        const existingIds = new Set(prev.map(c => c.id));
+        const newContacts = listContacts.filter(c => !existingIds.has(c.id));
+        return [...prev, ...newContacts];
+      });
+    } catch (err) {
+      console.error('Failed to fetch list contacts:', err);
+    }
+  };
+
+  // Add individual user from search results to recipient list
+  const addContactToCampaign = (contact) => {
+    if (!selectedContacts.some(c => c.id === contact.id)) {
+      setSelectedContacts(prev => [...prev, contact]);
+    }
+  };
+
+  // Remove individual user from recipient list
+  const removeContactFromCampaign = (contactId) => {
+    setSelectedContacts(prev => prev.filter(c => c.id !== contactId));
   };
 
   // Automatically extract unique links whenever bodyHtml changes
@@ -59,21 +145,99 @@ export default function CreateCampaign() {
     setDetectedLinks(links);
   }, [form.bodyHtml]);
 
-  const fetchContacts = async () => {
+  const handleLinkNameChange = (url, name) => {
+    setLinkNames(prev => ({ ...prev, [url]: name }));
+  };
+
+  const applyTemplate = (t) => {
+    setForm(prev => ({
+      ...prev,
+      subject: prev.subject || t.subject || '',
+      bodyHtml: t.bodyHtml || ''
+    }));
+    setShowTemplateModal(false);
+  };
+
+  const insertTag = (tag) => {
+    setForm(prev => ({ ...prev, bodyHtml: prev.bodyHtml + tag }));
+  };
+
+  // Open Edit List Modal for the currently selected list
+  const openEditSelectedListModal = async () => {
+    if (!selectedListId) return;
     try {
-      const res = await api.get('/api/contacts?limit=1000');
-      setContacts(res.data.contacts);
+      const res = await api.get(`/api/lists/${selectedListId}?limit=1000`);
+      const listData = res.data;
+      setEditingList(listData);
+      setEditListForm({ name: listData.name, description: listData.description || '' });
+      setEditListContactIds((listData.contacts || []).map(c => c.id));
+      setEditListSearch('');
+      fetchEditListSearchContacts('');
+      setShowEditListModal(true);
+    } catch (err) {
+      alert('Failed to load list details for editing');
+    }
+  };
+
+  const fetchEditListSearchContacts = async (query) => {
+    try {
+      const res = await api.get(`/api/contacts?search=${encodeURIComponent(query)}&limit=100`);
+      setEditListSearchContacts(res.data.contacts || []);
     } catch (err) {
       console.error(err);
     }
   };
 
-  const handleLinkNameChange = (url, name) => {
-    setLinkNames(prev => ({ ...prev, [url]: name }));
+  useEffect(() => {
+    if (showEditListModal) {
+      const timer = setTimeout(() => {
+        fetchEditListSearchContacts(editListSearch);
+      }, 300);
+      return () => clearTimeout(timer);
+    }
+  }, [editListSearch, showEditListModal]);
+
+  const toggleEditListContact = (contactId) => {
+    setEditListContactIds(prev =>
+      prev.includes(contactId) ? prev.filter(id => id !== contactId) : [...prev, contactId]
+    );
+  };
+
+  const handleSaveEditedList = async (e) => {
+    e.preventDefault();
+    if (!editingList) return;
+    try {
+      await api.put(`/api/lists/${editingList.id}`, {
+        name: editListForm.name,
+        description: editListForm.description,
+        contactIds: editListContactIds
+      });
+
+      // Fetch fresh list details and update campaign recipient snapshot accordingly
+      const freshListRes = await api.get(`/api/lists/${editingList.id}?limit=1000`);
+      const freshListContacts = freshListRes.data.contacts || [];
+
+      // Update selectedContacts to replace or sync with updated list
+      setSelectedContacts(prev => {
+        // keep contacts that were manually added outside this list
+        const listContactIdsSet = new Set(freshListContacts.map(c => c.id));
+        return freshListContacts;
+      });
+
+      setShowEditListModal(false);
+      fetchLists();
+    } catch (err) {
+      alert('Failed to save list edits');
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (selectedContacts.length === 0) {
+      alert('Please select at least one recipient for this campaign.');
+      return;
+    }
+
     setSaving(true);
     try {
       const customLinks = detectedLinks.map(url => ({
@@ -83,7 +247,7 @@ export default function CreateCampaign() {
 
       const res = await api.post('/api/campaigns', {
         ...form,
-        contactIds: selectedContacts,
+        contactIds: selectedContacts.map(c => c.id),
         customLinks
       });
       navigate(`/campaigns/${res.data.id}`);
@@ -94,48 +258,64 @@ export default function CreateCampaign() {
     }
   };
 
-  const toggleContact = (id) => {
-    setSelectedContacts(prev =>
-      prev.includes(id) ? prev.filter(c => c !== id) : [...prev, id]
-    );
-  };
-
-  const insertTag = (tag) => {
-    setForm(prev => ({ ...prev, bodyHtml: prev.bodyHtml + tag }));
-  };
-
   return (
     <div className="space-y-4 sm:space-y-6">
       <div className="flex items-center gap-3">
         <button onClick={() => navigate('/campaigns')} className="p-2 hover:bg-gray-100 rounded-lg shrink-0" aria-label="Go back">
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <h2 className="text-xl sm:text-2xl font-bold text-gray-900">New Campaign</h2>
+        <div>
+          <h2 className="text-xl sm:text-2xl font-bold text-gray-900">New Campaign</h2>
+          <p className="text-xs text-gray-500">Design email content and choose audience recipients</p>
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         <div className="lg:col-span-2 space-y-4">
           <div className="card p-4 sm:p-6 space-y-4">
             <div>
-              <label className="label">Campaign Name</label>
-              <input type="text" className="input" value={form.name}
-                onChange={e => setForm({ ...form, name: e.target.value })} required />
+              <label className="label">Campaign Name *</label>
+              <input
+                type="text"
+                className="input text-xs sm:text-sm"
+                placeholder="e.g. Q3 Product Launch Announcement"
+                value={form.name}
+                onChange={e => setForm({ ...form, name: e.target.value })}
+                required
+              />
             </div>
             <div>
-              <label className="label">Subject Line</label>
-              <input type="text" className="input" value={form.subject}
-                onChange={e => setForm({ ...form, subject: e.target.value })} required />
+              <label className="label">Subject Line *</label>
+              <input
+                type="text"
+                className="input text-xs sm:text-sm"
+                placeholder="e.g. Exclusive Update for our Valued Members!"
+                value={form.subject}
+                onChange={e => setForm({ ...form, subject: e.target.value })}
+                required
+              />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="label">From Email</label>
-                <input type="email" className="input" value={form.fromEmail}
-                  onChange={e => setForm({ ...form, fromEmail: e.target.value })} required />
+                <label className="label">From Email *</label>
+                <input
+                  type="email"
+                  className="input text-xs sm:text-sm"
+                  placeholder="newsletter@company.com"
+                  value={form.fromEmail}
+                  onChange={e => setForm({ ...form, fromEmail: e.target.value })}
+                  required
+                />
               </div>
               <div>
                 <label className="label">From Name</label>
-                <input type="text" className="input" value={form.fromName}
-                  onChange={e => setForm({ ...form, fromName: e.target.value })} />
+                <input
+                  type="text"
+                  className="input text-xs sm:text-sm"
+                  placeholder="e.g. Sarah from Acme"
+                  value={form.fromName}
+                  onChange={e => setForm({ ...form, fromName: e.target.value })}
+                />
               </div>
             </div>
           </div>
@@ -143,7 +323,7 @@ export default function CreateCampaign() {
           <div className="card p-4 sm:p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-3">
               <div className="flex items-center gap-2">
-                <label className="label mb-0">Email Body (HTML)</label>
+                <label className="label mb-0">Email Body (HTML) *</label>
                 <button
                   type="button"
                   onClick={() => setShowTemplateModal(true)}
@@ -154,35 +334,44 @@ export default function CreateCampaign() {
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {['{{firstName}}','{{lastName}}','{{email}}','{{company}}'].map(tag => (
-                  <button key={tag} type="button" onClick={() => insertTag(tag)}
-                    className="text-xs px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded text-gray-700 font-mono transition-colors">{tag}</button>
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => insertTag(tag)}
+                    className="text-xs px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded text-gray-700 font-mono transition-colors"
+                  >
+                    {tag}
+                  </button>
                 ))}
               </div>
             </div>
-            <textarea className="input font-mono text-xs sm:text-sm" rows={12}
+            <textarea
+              className="input font-mono text-xs sm:text-sm"
+              rows={12}
               value={form.bodyHtml}
               onChange={e => setForm({ ...form, bodyHtml: e.target.value })}
-              placeholder="<p>Hello {{firstName}},</p><p>Check out <a href='https://example.com/pricing'>our pricing page</a>!</p>"
-              required />
+              placeholder="<p>Hello {{firstName}},</p><p>Check out our latest product feature <a href='https://example.com/demo'>here</a>!</p>"
+              required
+            />
             <div>
               <label className="label">Plain Text Version (optional)</label>
-              <textarea className="input text-xs sm:text-sm" rows={3}
+              <textarea
+                className="input text-xs sm:text-sm"
+                rows={3}
                 value={form.bodyText}
-                onChange={e => setForm({ ...form, bodyText: e.target.value })} />
+                onChange={e => setForm({ ...form, bodyText: e.target.value })}
+              />
             </div>
           </div>
 
-          {/* Detected Links Section */}
+          {/* Tracked Links */}
           {detectedLinks.length > 0 && (
             <div className="card p-4 sm:p-6 border-l-4 border-blue-600 space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2">
-                <div className="flex items-center gap-2">
-                  <LinkIcon className="w-5 h-5 text-blue-600 shrink-0" />
-                  <h3 className="font-semibold text-gray-900 text-sm sm:text-base">
-                    Detected Links in Email ({detectedLinks.length})
-                  </h3>
-                </div>
-                <span className="text-xs text-gray-500">Give custom labels for analytics tracking</span>
+              <div className="flex items-center gap-2">
+                <LinkIcon className="w-5 h-5 text-blue-600 shrink-0" />
+                <h3 className="font-semibold text-gray-900 text-sm sm:text-base">
+                  Detected Links in Email ({detectedLinks.length})
+                </h3>
               </div>
               <div className="space-y-3 pt-2">
                 {detectedLinks.map((url, idx) => (
@@ -194,7 +383,7 @@ export default function CreateCampaign() {
                     <input
                       type="text"
                       className="input text-xs sm:text-sm py-1.5"
-                      placeholder="e.g., Pricing Page Link / Buy Button"
+                      placeholder="e.g. Call To Action Button"
                       value={linkNames[url] || ''}
                       onChange={e => handleLinkNameChange(url, e.target.value)}
                     />
@@ -205,29 +394,242 @@ export default function CreateCampaign() {
           )}
         </div>
 
+        {/* Right Column: Recipient Selection */}
         <div className="space-y-4">
-          <div className="card p-4 sm:p-6">
-            <h3 className="font-semibold text-base sm:text-lg mb-3">Select Recipients ({selectedContacts.length})</h3>
-            <div className="max-h-64 sm:max-h-96 overflow-y-auto space-y-2 pr-1">
-              {contacts.map(contact => (
-                <label key={contact.id} className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg cursor-pointer transition-colors">
-                  <input type="checkbox" checked={selectedContacts.includes(contact.id)}
-                    onChange={() => toggleContact(contact.id)} className="w-4 h-4 text-blue-600 rounded shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs sm:text-sm font-medium truncate">{contact.firstName} {contact.lastName}</p>
-                    <p className="text-[11px] sm:text-xs text-gray-500 truncate">{contact.email}</p>
-                  </div>
+          <div className="card p-4 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <h3 className="font-bold text-gray-900 text-base flex items-center gap-2">
+                <Users className="w-5 h-5 text-blue-600" />
+                Recipients ({selectedContacts.length})
+              </h3>
+              {selectedContacts.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedContacts([])}
+                  className="text-xs text-red-600 hover:underline"
+                >
+                  Clear All
+                </button>
+              )}
+            </div>
+
+            {/* Select a List Option */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="label mb-0 text-xs font-semibold uppercase text-gray-500">
+                  Option 1: Select a List
                 </label>
-              ))}
+                {selectedListId && (
+                  <button
+                    type="button"
+                    onClick={openEditSelectedListModal}
+                    className="text-xs text-blue-600 hover:text-blue-800 font-medium flex items-center gap-1"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" /> Edit List
+                  </button>
+                )}
+              </div>
+
+              <select
+                className="input text-xs sm:text-sm"
+                value={selectedListId}
+                onChange={e => handleListSelect(e.target.value)}
+              >
+                <option value="">-- Choose a Contact List --</option>
+                {availableLists.map(list => (
+                  <option key={list.id} value={list.id}>
+                    {list.name} — {list._count?.contacts || 0} users
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Option 2: Search & Add Individual Users */}
+            <div className="space-y-2 pt-2 border-t border-gray-100">
+              <label className="label mb-0 text-xs font-semibold uppercase text-gray-500">
+                Option 2: Search & Add Users
+              </label>
+
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                  type="text"
+                  placeholder="Search users by name or email..."
+                  className="input pl-10 text-xs sm:text-sm"
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                />
+              </div>
+
+              {/* Search Results List */}
+              <div className="max-h-48 overflow-y-auto border border-gray-200 rounded-lg divide-y divide-gray-100 bg-gray-50/50">
+                {searchLoading ? (
+                  <div className="p-3 text-xs text-center text-gray-500">Searching users...</div>
+                ) : searchResults.length === 0 ? (
+                  <div className="p-3 text-xs text-center text-gray-500">No users found</div>
+                ) : (
+                  searchResults.map(contact => {
+                    const isAlreadySelected = selectedContacts.some(c => c.id === contact.id);
+                    return (
+                      <div key={contact.id} className="p-2.5 flex items-center justify-between gap-2 text-xs">
+                        <div className="min-w-0">
+                          <p className="font-medium text-gray-900 truncate">
+                            {contact.firstName} {contact.lastName}
+                          </p>
+                          <p className="text-gray-500 truncate font-mono">{contact.email}</p>
+                        </div>
+                        {isAlreadySelected ? (
+                          <span className="text-[10px] bg-green-100 text-green-700 font-semibold px-2 py-0.5 rounded shrink-0">
+                            Added
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => addContactToCampaign(contact)}
+                            className="btn-secondary py-1 px-2 text-[11px] flex items-center gap-1 shrink-0"
+                          >
+                            <UserPlus className="w-3.5 h-3.5" /> Add
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            {/* Currently Selected Campaign Recipients */}
+            <div className="space-y-2 pt-2 border-t border-gray-100">
+              <label className="label mb-0 text-xs font-semibold uppercase text-gray-500">
+                Selected Recipients ({selectedContacts.length})
+              </label>
+
+              <div className="max-h-60 overflow-y-auto border border-gray-200 rounded-lg divide-y divide-gray-100">
+                {selectedContacts.length === 0 ? (
+                  <div className="p-4 text-xs text-center text-gray-400">
+                    No recipients selected yet. Select a list or add individual users above.
+                  </div>
+                ) : (
+                  selectedContacts.map(c => (
+                    <div key={c.id} className="p-2.5 flex items-center justify-between gap-2 text-xs hover:bg-gray-50">
+                      <div className="min-w-0">
+                        <p className="font-medium text-gray-900 truncate">{c.firstName} {c.lastName}</p>
+                        <p className="text-gray-500 truncate font-mono text-[11px]">{c.email}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeContactFromCampaign(c.id)}
+                        className="text-gray-400 hover:text-red-600 p-1 rounded hover:bg-gray-100"
+                        title="Remove recipient"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
           </div>
-          <button type="submit" disabled={saving || selectedContacts.length === 0}
-            className="w-full btn-primary py-3 disabled:opacity-50 text-sm font-medium">
-            {saving ? 'Creating...' : 'Create Campaign'}
+
+          <button
+            type="submit"
+            disabled={saving || selectedContacts.length === 0}
+            className="w-full btn-primary py-3 disabled:opacity-50 text-sm font-medium shadow-sm"
+          >
+            {saving ? 'Creating Campaign...' : `Create Campaign (${selectedContacts.length} recipients)`}
           </button>
         </div>
       </form>
-      {/* Template Picker Modal */}
+
+      {/* INLINE EDIT LIST MODAL */}
+      {showEditListModal && editingList && (
+        <div className="fixed inset-0 bg-gray-900/60 z-50 flex items-center justify-center p-4 overflow-y-auto backdrop-blur-sm">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col my-auto border border-gray-200">
+            <div className="p-4 sm:p-5 border-b border-gray-200 flex items-center justify-between">
+              <h3 className="font-bold text-gray-900 text-lg">Edit List: {editingList.name}</h3>
+              <button type="button" onClick={() => setShowEditListModal(false)} className="text-gray-400 hover:text-gray-600">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEditedList} className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
+              <div>
+                <label className="label">List Name *</label>
+                <input
+                  type="text"
+                  className="input text-xs sm:text-sm"
+                  required
+                  value={editListForm.name}
+                  onChange={e => setEditListForm({ ...editListForm, name: e.target.value })}
+                />
+              </div>
+
+              <div>
+                <label className="label">Description</label>
+                <textarea
+                  className="input text-xs sm:text-sm"
+                  rows={2}
+                  value={editListForm.description}
+                  onChange={e => setEditListForm({ ...editListForm, description: e.target.value })}
+                />
+              </div>
+
+              <div className="space-y-2 pt-2 border-t border-gray-100">
+                <div className="flex items-center justify-between">
+                  <label className="label mb-0">List Members ({editListContactIds.length} members)</label>
+                </div>
+
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <input
+                    type="text"
+                    placeholder="Search users to add/remove..."
+                    className="input pl-10 text-xs sm:text-sm"
+                    value={editListSearch}
+                    onChange={e => setEditListSearch(e.target.value)}
+                  />
+                </div>
+
+                <div className="max-h-48 overflow-y-auto border border-gray-200 rounded-lg divide-y divide-gray-100">
+                  {editListSearchContacts.map(c => {
+                    const isSelected = editListContactIds.includes(c.id);
+                    return (
+                      <div
+                        key={c.id}
+                        onClick={() => toggleEditListContact(c.id)}
+                        className={`p-2.5 flex items-center justify-between cursor-pointer hover:bg-gray-50 text-xs ${
+                          isSelected ? 'bg-blue-50/70' : ''
+                        }`}
+                      >
+                        <div>
+                          <p className="font-medium text-gray-900">{c.firstName} {c.lastName}</p>
+                          <p className="text-gray-500 font-mono">{c.email}</p>
+                        </div>
+                        <div className={`w-5 h-5 rounded border flex items-center justify-center ${
+                          isSelected ? 'bg-blue-600 border-blue-600 text-white' : 'border-gray-300'
+                        }`}>
+                          {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex gap-2 pt-4 border-t border-gray-100">
+                <button type="submit" className="btn-primary flex-1 py-2 text-xs sm:text-sm">
+                  Save List & Update Recipients
+                </button>
+                <button type="button" onClick={() => setShowEditListModal(false)} className="btn-secondary flex-1 py-2 text-xs sm:text-sm">
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* TEMPLATE PICKER MODAL */}
       {showTemplateModal && (
         <div className="fixed inset-0 bg-gray-900/60 z-50 flex items-center justify-center p-4 overflow-y-auto backdrop-blur-sm">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-4xl max-h-[85vh] flex flex-col my-auto border border-gray-200">
@@ -246,7 +648,6 @@ export default function CreateCampaign() {
             </div>
 
             <div className="p-4 sm:p-6 overflow-y-auto space-y-6 flex-1 bg-gray-50">
-              {/* Custom Templates */}
               {templates.custom && templates.custom.length > 0 && (
                 <div>
                   <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Your Saved Templates</h4>
@@ -273,7 +674,6 @@ export default function CreateCampaign() {
                 </div>
               )}
 
-              {/* Starter Templates */}
               <div>
                 <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Starter Templates</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -304,4 +704,3 @@ export default function CreateCampaign() {
     </div>
   );
 }
-
