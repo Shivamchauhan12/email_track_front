@@ -99,12 +99,12 @@ export default function Contacts() {
     }
   };
 
-  if (loading) return <div className="text-center py-12">Loading...</div>;
+  if (loading) return <div className="text-center py-12 text-slate-500 dark:text-slate-400">Loading contacts...</div>;
 
   return (
     <div className="space-y-4 sm:space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
-        <h2 className="text-xl sm:text-2xl font-bold text-gray-900">Contacts</h2>
+        <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">Contacts</h2>
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <button onClick={() => setShowBulk(true)} className="btn-secondary flex-1 sm:flex-none flex items-center justify-center gap-2 text-xs sm:text-sm py-2">
             <Upload className="w-4 h-4 shrink-0" /> <span className="truncate">Bulk Import</span>
@@ -116,14 +116,14 @@ export default function Contacts() {
       </div>
 
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500" />
         <input type="text" placeholder="Search contacts..." className="input pl-10 text-xs sm:text-sm"
           value={search} onChange={e => setSearch(e.target.value)} />
       </div>
 
       {showAdd && (
         <div className="card p-4 sm:p-6">
-          <h3 className="font-semibold text-base sm:text-lg mb-4">Add Contact</h3>
+          <h3 className="font-semibold text-base sm:text-lg text-slate-900 dark:text-slate-100 mb-4">Add Contact</h3>
           <form onSubmit={handleAdd} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
             <input type="email" placeholder="Email *" className="input text-xs sm:text-sm" required
               value={newContact.email} onChange={e => setNewContact({...newContact, email: e.target.value})} />
@@ -145,8 +145,8 @@ export default function Contacts() {
 
       {showBulk && (
         <div className="card p-4 sm:p-6 space-y-4">
-          <h3 className="font-semibold text-base sm:text-lg mb-1">Bulk Import Contacts</h3>
-          <p className="text-xs sm:text-sm text-gray-500">Format: email, firstName, lastName, company, tags (one per line)</p>
+          <h3 className="font-semibold text-base sm:text-lg text-slate-900 dark:text-slate-100 mb-1">Bulk Import Contacts</h3>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Format: email, firstName, lastName, company, tags (one per line)</p>
 
           <form onSubmit={handleBulk} className="space-y-4">
             <textarea
@@ -159,9 +159,9 @@ export default function Contacts() {
             />
 
             {/* List Import Options */}
-            <div className="p-3 bg-gray-50 rounded-lg border border-gray-200 space-y-3">
-              <label className="label mb-1 text-gray-800 font-semibold">List Assignment Option</label>
-              <div className="flex flex-col sm:flex-row gap-3 text-xs sm:text-sm">
+            <div className="p-3 bg-slate-50 dark:bg-slate-800/80 rounded-lg border border-slate-200 dark:border-slate-700 space-y-3">
+              <label className="label mb-1 text-slate-800 dark:text-slate-200 font-semibold">List Assignment Option</label>
+              <div className="flex flex-col sm:flex-row gap-3 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="radio"
@@ -169,7 +169,7 @@ export default function Contacts() {
                     value="none"
                     checked={bulkListOption === 'none'}
                     onChange={() => setBulkListOption('none')}
-                    className="text-blue-600"
+                    className="text-blue-600 dark:accent-blue-500"
                   />
                   <span>Don't add to a list</span>
                 </label>
@@ -180,7 +180,7 @@ export default function Contacts() {
                     value="create"
                     checked={bulkListOption === 'create'}
                     onChange={() => setBulkListOption('create')}
-                    className="text-blue-600"
+                    className="text-blue-600 dark:accent-blue-500"
                   />
                   <span>Create a new list</span>
                 </label>
@@ -191,7 +191,7 @@ export default function Contacts() {
                     value="existing"
                     checked={bulkListOption === 'existing'}
                     onChange={() => setBulkListOption('existing')}
-                    className="text-blue-600"
+                    className="text-blue-600 dark:accent-blue-500"
                   />
                   <span>Add to existing list</span>
                 </label>
@@ -251,7 +251,7 @@ export default function Contacts() {
       <div className="card p-4 sm:p-6 overflow-hidden">
         <div className="overflow-x-auto -mx-4 sm:mx-0 px-4 sm:px-0">
           <table className="w-full text-xs sm:text-sm text-left min-w-[600px]">
-            <thead className="text-[11px] sm:text-xs text-gray-500 uppercase bg-gray-50">
+            <thead className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 uppercase bg-slate-50 dark:bg-slate-900/60">
               <tr>
                 <th className="px-3 sm:px-4 py-3">Name</th>
                 <th className="px-3 sm:px-4 py-3">Email</th>
@@ -261,22 +261,22 @@ export default function Contacts() {
                 <th className="px-3 sm:px-4 py-3"></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {contacts.map(c => (
-                <tr key={c.id} className="hover:bg-gray-50">
-                  <td className="px-3 sm:px-4 py-3 font-medium whitespace-nowrap">{c.firstName} {c.lastName}</td>
-                  <td className="px-3 sm:px-4 py-3 font-mono text-xs">{c.email}</td>
-                  <td className="px-3 sm:px-4 py-3 text-gray-600">{c.company || '-'}</td>
+                <tr key={c.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors">
+                  <td className="px-3 sm:px-4 py-3 font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">{c.firstName} {c.lastName}</td>
+                  <td className="px-3 sm:px-4 py-3 font-mono text-xs text-slate-600 dark:text-slate-300">{c.email}</td>
+                  <td className="px-3 sm:px-4 py-3 text-slate-600 dark:text-slate-400">{c.company || '-'}</td>
                   <td className="px-3 sm:px-4 py-3">
                     <div className="flex flex-wrap gap-1">
                       {c.tags?.split(',').map(tag => (
-                        <span key={tag} className="inline-block px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] sm:text-xs rounded-full">{tag.trim()}</span>
+                        <span key={tag} className="inline-block px-2 py-0.5 bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 text-[10px] sm:text-xs rounded-full font-medium">{tag.trim()}</span>
                       ))}
                     </div>
                   </td>
-                  <td className="px-3 sm:px-4 py-3 text-gray-600">{c._count.campaigns}</td>
+                  <td className="px-3 sm:px-4 py-3 text-slate-600 dark:text-slate-400">{c._count.campaigns}</td>
                   <td className="px-3 sm:px-4 py-3 text-right">
-                    <button onClick={() => handleDelete(c.id)} className="p-1 text-gray-400 hover:text-red-600 rounded transition-colors" title="Delete">
+                    <button onClick={() => handleDelete(c.id)} className="p-1 text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 rounded transition-colors" title="Delete">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </td>
@@ -289,4 +289,3 @@ export default function Contacts() {
     </div>
   );
 }
-

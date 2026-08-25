@@ -20,6 +20,7 @@ export default function App() {
         <Route path="campaigns" element={<Campaigns />} />
         <Route path="campaigns/new" element={<CreateCampaign />} />
         <Route path="campaigns/:id" element={<CampaignDetail />} />
+        <Route path="campaigns/:id/edit" element={<CreateCampaign />} />
         <Route path="templates" element={<Templates />} />
         <Route path="lists" element={<Lists />} />
         <Route path="contacts" element={<Contacts />} />

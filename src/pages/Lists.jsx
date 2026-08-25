@@ -180,8 +180,8 @@ export default function Lists() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-gray-900">User Lists</h2>
-          <p className="text-xs sm:text-sm text-gray-500">Organize contacts into custom email target lists</p>
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">User Lists</h2>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Organize contacts into custom email target lists</p>
         </div>
         <button
           onClick={openCreateModal}
@@ -194,7 +194,7 @@ export default function Lists() {
 
       {/* Search Bar */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500" />
         <input
           type="text"
           placeholder="Search lists by name or description..."
@@ -206,12 +206,12 @@ export default function Lists() {
 
       {/* Lists Grid */}
       {loading ? (
-        <div className="text-center py-12 text-gray-500">Loading lists...</div>
+        <div className="text-center py-12 text-slate-500 dark:text-slate-400">Loading lists...</div>
       ) : lists.length === 0 ? (
         <div className="card p-8 text-center space-y-3">
-          <FolderOpen className="w-12 h-12 text-gray-400 mx-auto" />
-          <h3 className="text-base font-semibold text-gray-900">No lists found</h3>
-          <p className="text-xs sm:text-sm text-gray-500 max-w-sm mx-auto">
+          <FolderOpen className="w-12 h-12 text-slate-400 dark:text-slate-500 mx-auto" />
+          <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">No lists found</h3>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
             Create a list to segment your contacts for targeted email campaigns.
           </p>
           <button onClick={openCreateModal} className="btn-primary text-xs sm:text-sm py-2 px-4">
@@ -225,12 +225,12 @@ export default function Lists() {
               <div>
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <div className="flex items-center gap-2">
-                    <div className="p-2 bg-blue-50 text-blue-600 rounded-lg">
+                    <div className="p-2 bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400 rounded-lg">
                       <FolderOpen className="w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="font-bold text-gray-900 text-base">{list.name}</h3>
-                      <span className="text-xs bg-blue-100 text-blue-800 font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                      <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">{list.name}</h3>
+                      <span className="text-xs bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1">
                         <Users className="w-3 h-3" />
                         {list._count?.contacts || 0} contacts
                       </span>
@@ -238,28 +238,28 @@ export default function Lists() {
                   </div>
                 </div>
                 {list.description && (
-                  <p className="text-xs sm:text-sm text-gray-600 line-clamp-2 mt-1">{list.description}</p>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 line-clamp-2 mt-1">{list.description}</p>
                 )}
               </div>
 
-              <div className="pt-3 border-t border-gray-100 flex items-center justify-between">
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
                 <button
                   onClick={() => openViewModal(list)}
-                  className="text-xs text-blue-600 hover:text-blue-800 font-medium flex items-center gap-1"
+                  className="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 font-medium flex items-center gap-1"
                 >
                   <Users className="w-3.5 h-3.5" /> View Members
                 </button>
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => openEditModal(list)}
-                    className="p-1.5 text-gray-500 hover:text-blue-600 rounded hover:bg-gray-100 transition-colors"
+                    className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 rounded hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                     title="Edit List"
                   >
                     <Edit3 className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => handleDeleteList(list.id, list.name)}
-                    className="p-1.5 text-gray-500 hover:text-red-600 rounded hover:bg-gray-100 transition-colors"
+                    className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 rounded hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                     title="Delete List"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -273,11 +273,11 @@ export default function Lists() {
 
       {/* CREATE LIST MODAL */}
       {showCreateModal && (
-        <div className="fixed inset-0 bg-gray-900/60 z-50 flex items-center justify-center p-4 overflow-y-auto backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col my-auto border border-gray-200">
-            <div className="p-4 sm:p-5 border-b border-gray-200 flex items-center justify-between">
-              <h3 className="font-bold text-gray-900 text-lg">Create New List</h3>
-              <button onClick={() => setShowCreateModal(false)} className="text-gray-400 hover:text-gray-600">
+        <div className="fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4 overflow-y-auto backdrop-blur-sm">
+          <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col my-auto border border-slate-200 dark:border-slate-800">
+            <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <h3 className="font-bold text-slate-900 dark:text-slate-100 text-lg">Create New List</h3>
+              <button onClick={() => setShowCreateModal(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -307,14 +307,14 @@ export default function Lists() {
               </div>
 
               {/* Add Existing Users Section */}
-              <div className="space-y-2 pt-2 border-t border-gray-100">
+              <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <div className="flex items-center justify-between">
                   <label className="label mb-0">Add Existing Users ({selectedUserIds.length} selected)</label>
                   {selectedUserIds.length > 0 && (
                     <button
                       type="button"
                       onClick={() => setSelectedUserIds([])}
-                      className="text-xs text-red-600 hover:underline"
+                      className="text-xs text-red-600 dark:text-red-400 hover:underline"
                     >
                       Clear Selection
                     </button>
@@ -322,7 +322,7 @@ export default function Lists() {
                 </div>
 
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500" />
                   <input
                     type="text"
                     placeholder="Search users by name or email..."
@@ -332,11 +332,11 @@ export default function Lists() {
                   />
                 </div>
 
-                <div className="max-h-48 overflow-y-auto border border-gray-200 rounded-lg divide-y divide-gray-100">
+                <div className="max-h-48 overflow-y-auto border border-slate-200 dark:border-slate-800 rounded-lg divide-y divide-slate-100 dark:divide-slate-800">
                   {contactLoading ? (
-                    <div className="p-3 text-xs text-center text-gray-500">Searching contacts...</div>
+                    <div className="p-3 text-xs text-center text-slate-500 dark:text-slate-400">Searching contacts...</div>
                   ) : allContacts.length === 0 ? (
-                    <div className="p-3 text-xs text-center text-gray-500">No contacts found</div>
+                    <div className="p-3 text-xs text-center text-slate-500 dark:text-slate-400">No contacts found</div>
                   ) : (
                     allContacts.map(c => {
                       const isSelected = selectedUserIds.includes(c.id);
@@ -344,16 +344,16 @@ export default function Lists() {
                         <div
                           key={c.id}
                           onClick={() => toggleUserSelection(c.id)}
-                          className={`p-2.5 flex items-center justify-between cursor-pointer hover:bg-gray-50 text-xs ${
-                            isSelected ? 'bg-blue-50/70' : ''
+                          className={`p-2.5 flex items-center justify-between cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 text-xs ${
+                            isSelected ? 'bg-blue-50/70 dark:bg-blue-950/40' : ''
                           }`}
                         >
                           <div>
-                            <p className="font-medium text-gray-900">{c.firstName} {c.lastName}</p>
-                            <p className="text-gray-500 font-mono">{c.email}</p>
+                            <p className="font-medium text-slate-900 dark:text-slate-100">{c.firstName} {c.lastName}</p>
+                            <p className="text-slate-500 dark:text-slate-400 font-mono">{c.email}</p>
                           </div>
                           <div className={`w-5 h-5 rounded border flex items-center justify-center ${
-                            isSelected ? 'bg-blue-600 border-blue-600 text-white' : 'border-gray-300'
+                            isSelected ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-300 dark:border-slate-700'
                           }`}>
                             {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                           </div>
@@ -364,7 +364,7 @@ export default function Lists() {
                 </div>
               </div>
 
-              <div className="flex gap-2 pt-4 border-t border-gray-100">
+              <div className="flex gap-2 pt-4 border-t border-slate-100 dark:border-slate-800">
                 <button type="submit" className="btn-primary flex-1 py-2 text-xs sm:text-sm">
                   Create List
                 </button>
@@ -379,11 +379,11 @@ export default function Lists() {
 
       {/* EDIT LIST MODAL */}
       {showEditModal && selectedList && (
-        <div className="fixed inset-0 bg-gray-900/60 z-50 flex items-center justify-center p-4 overflow-y-auto backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col my-auto border border-gray-200">
-            <div className="p-4 sm:p-5 border-b border-gray-200 flex items-center justify-between">
-              <h3 className="font-bold text-gray-900 text-lg">Edit List: {selectedList.name}</h3>
-              <button onClick={() => setShowEditModal(false)} className="text-gray-400 hover:text-gray-600">
+        <div className="fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4 overflow-y-auto backdrop-blur-sm">
+          <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col my-auto border border-slate-200 dark:border-slate-800">
+            <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <h3 className="font-bold text-slate-900 dark:text-slate-100 text-lg">Edit List: {selectedList.name}</h3>
+              <button onClick={() => setShowEditModal(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -411,14 +411,14 @@ export default function Lists() {
               </div>
 
               {/* Manage List Contacts */}
-              <div className="space-y-2 pt-2 border-t border-gray-100">
+              <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <div className="flex items-center justify-between">
                   <label className="label mb-0">Manage Members ({selectedUserIds.length} selected)</label>
                   {selectedUserIds.length > 0 && (
                     <button
                       type="button"
                       onClick={() => setSelectedUserIds([])}
-                      className="text-xs text-red-600 hover:underline"
+                      className="text-xs text-red-600 dark:text-red-400 hover:underline"
                     >
                       Remove All
                     </button>
@@ -426,7 +426,7 @@ export default function Lists() {
                 </div>
 
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500" />
                   <input
                     type="text"
                     placeholder="Search existing users to add/remove..."
@@ -436,11 +436,11 @@ export default function Lists() {
                   />
                 </div>
 
-                <div className="max-h-52 overflow-y-auto border border-gray-200 rounded-lg divide-y divide-gray-100">
+                <div className="max-h-52 overflow-y-auto border border-slate-200 dark:border-slate-800 rounded-lg divide-y divide-slate-100 dark:divide-slate-800">
                   {contactLoading ? (
-                    <div className="p-3 text-xs text-center text-gray-500">Searching users...</div>
+                    <div className="p-3 text-xs text-center text-slate-500 dark:text-slate-400">Searching users...</div>
                   ) : allContacts.length === 0 ? (
-                    <div className="p-3 text-xs text-center text-gray-500">No users found</div>
+                    <div className="p-3 text-xs text-center text-slate-500 dark:text-slate-400">No users found</div>
                   ) : (
                     allContacts.map(c => {
                       const isSelected = selectedUserIds.includes(c.id);
@@ -448,16 +448,16 @@ export default function Lists() {
                         <div
                           key={c.id}
                           onClick={() => toggleUserSelection(c.id)}
-                          className={`p-2.5 flex items-center justify-between cursor-pointer hover:bg-gray-50 text-xs ${
-                            isSelected ? 'bg-blue-50/70' : ''
+                          className={`p-2.5 flex items-center justify-between cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 text-xs ${
+                            isSelected ? 'bg-blue-50/70 dark:bg-blue-950/40' : ''
                           }`}
                         >
                           <div>
-                            <p className="font-medium text-gray-900">{c.firstName} {c.lastName}</p>
-                            <p className="text-gray-500 font-mono">{c.email}</p>
+                            <p className="font-medium text-slate-900 dark:text-slate-100">{c.firstName} {c.lastName}</p>
+                            <p className="text-slate-500 dark:text-slate-400 font-mono">{c.email}</p>
                           </div>
                           <div className={`w-5 h-5 rounded border flex items-center justify-center ${
-                            isSelected ? 'bg-blue-600 border-blue-600 text-white' : 'border-gray-300'
+                            isSelected ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-300 dark:border-slate-700'
                           }`}>
                             {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                           </div>
@@ -468,7 +468,7 @@ export default function Lists() {
                 </div>
               </div>
 
-              <div className="flex gap-2 pt-4 border-t border-gray-100">
+              <div className="flex gap-2 pt-4 border-t border-slate-100 dark:border-slate-800">
                 <button type="submit" className="btn-primary flex-1 py-2 text-xs sm:text-sm">
                   Save Changes
                 </button>
@@ -483,21 +483,21 @@ export default function Lists() {
 
       {/* VIEW LIST MEMBERS MODAL */}
       {showViewModal && selectedList && (
-        <div className="fixed inset-0 bg-gray-900/60 z-50 flex items-center justify-center p-4 overflow-y-auto backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-3xl max-h-[85vh] flex flex-col my-auto border border-gray-200">
-            <div className="p-4 sm:p-5 border-b border-gray-200 flex items-center justify-between">
+        <div className="fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4 overflow-y-auto backdrop-blur-sm">
+          <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xl w-full max-w-3xl max-h-[85vh] flex flex-col my-auto border border-slate-200 dark:border-slate-800">
+            <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
               <div>
-                <h3 className="font-bold text-gray-900 text-lg">List Members: {selectedList.name}</h3>
-                <p className="text-xs text-gray-500">{selectedList.description || 'No description provided'}</p>
+                <h3 className="font-bold text-slate-900 dark:text-slate-100 text-lg">List Members: {selectedList.name}</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{selectedList.description || 'No description provided'}</p>
               </div>
-              <button onClick={() => setShowViewModal(false)} className="text-gray-400 hover:text-gray-600">
+              <button onClick={() => setShowViewModal(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500" />
                 <input
                   type="text"
                   placeholder="Filter list members..."
@@ -507,9 +507,9 @@ export default function Lists() {
                 />
               </div>
 
-              <div className="overflow-x-auto border border-gray-200 rounded-lg">
+              <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg">
                 <table className="w-full text-xs sm:text-sm text-left">
-                  <thead className="bg-gray-50 text-[11px] sm:text-xs text-gray-500 uppercase">
+                  <thead className="bg-slate-50 dark:bg-slate-900/60 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 uppercase">
                     <tr>
                       <th className="px-4 py-2.5">Name</th>
                       <th className="px-4 py-2.5">Email</th>
@@ -517,25 +517,25 @@ export default function Lists() {
                       <th className="px-4 py-2.5 text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {memberLoading ? (
                       <tr>
-                        <td colSpan={4} className="text-center py-6 text-gray-500">Loading members...</td>
+                        <td colSpan={4} className="text-center py-6 text-slate-500 dark:text-slate-400">Loading members...</td>
                       </tr>
                     ) : listMembers.length === 0 ? (
                       <tr>
-                        <td colSpan={4} className="text-center py-6 text-gray-500">No members in this list</td>
+                        <td colSpan={4} className="text-center py-6 text-slate-500 dark:text-slate-400">No members in this list</td>
                       </tr>
                     ) : (
                       listMembers.map(m => (
-                        <tr key={m.id} className="hover:bg-gray-50">
-                          <td className="px-4 py-3 font-medium">{m.firstName} {m.lastName}</td>
-                          <td className="px-4 py-3 font-mono text-xs">{m.email}</td>
-                          <td className="px-4 py-3 text-gray-600">{m.company || '-'}</td>
+                        <tr key={m.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                          <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100">{m.firstName} {m.lastName}</td>
+                          <td className="px-4 py-3 font-mono text-xs text-slate-600 dark:text-slate-300">{m.email}</td>
+                          <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{m.company || '-'}</td>
                           <td className="px-4 py-3 text-right">
                             <button
                               onClick={() => handleRemoveMember(m.id)}
-                              className="text-red-600 hover:text-red-800 text-xs font-semibold p-1 hover:bg-red-50 rounded"
+                              className="text-red-600 dark:text-red-400 hover:text-red-800 font-semibold p-1 hover:bg-red-50 dark:hover:bg-red-950/40 rounded"
                             >
                               Remove
                             </button>
@@ -548,7 +548,7 @@ export default function Lists() {
               </div>
             </div>
 
-            <div className="p-4 border-t border-gray-100 flex justify-end">
+            <div className="p-4 border-t border-slate-100 dark:border-slate-800 flex justify-end">
               <button onClick={() => setShowViewModal(false)} className="btn-secondary text-xs sm:text-sm py-2 px-6">
                 Close
               </button>
