@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import { Plus, Trash2, Upload, Search } from 'lucide-react';
 
 export default function Contacts() {
+  const { user } = useAuth();
   const [contacts, setContacts] = useState([]);
   const [search, setSearch] = useState('');
   const [showAdd, setShowAdd] = useState(false);
@@ -98,6 +100,9 @@ export default function Contacts() {
       alert('Failed to delete');
     }
   };
+
+  const canManage = contact => user?.role === 'SUPERADMIN' || contact.createdById === user?.id;
+  const manageableLists = availableLists.filter(list => user?.role === 'SUPERADMIN' || list.createdById === user?.id);
 
   if (loading) return <div className="text-center py-12 text-slate-500 dark:text-slate-400">Loading contacts...</div>;
 
@@ -226,7 +231,7 @@ export default function Contacts() {
                     required
                   >
                     <option value="">-- Select an Existing List --</option>
-                    {availableLists.map(l => (
+                    {manageableLists.map(l => (
                       <option key={l.id} value={l.id}>
                         {l.name} ({l._count?.contacts || 0} users)
                       </option>
@@ -276,9 +281,7 @@ export default function Contacts() {
                   </td>
                   <td className="px-3 sm:px-4 py-3 text-slate-600 dark:text-slate-400">{c._count.campaigns}</td>
                   <td className="px-3 sm:px-4 py-3 text-right">
-                    <button onClick={() => handleDelete(c.id)} className="p-1 text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 rounded transition-colors" title="Delete">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {canManage(c) ? <button onClick={() => handleDelete(c.id)} className="p-1 text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 rounded transition-colors" title="Delete"><Trash2 className="w-4 h-4" /></button> : <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Shared</span>}
                   </td>
                 </tr>
               ))}

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import { Plus, Trash2, Edit3, Search, Users, FolderOpen, UserPlus, UserMinus, X, Check } from 'lucide-react';
 
 export default function Lists() {
+  const { user } = useAuth();
   const [lists, setLists] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -26,6 +28,7 @@ export default function Lists() {
   const [listMembers, setListMembers] = useState([]);
   const [memberSearch, setMemberSearch] = useState('');
   const [memberLoading, setMemberLoading] = useState(false);
+  const canManage = list => user?.role === 'SUPERADMIN' || list?.createdById === user?.id;
 
   useEffect(() => {
     fetchLists();
@@ -249,7 +252,7 @@ export default function Lists() {
                 >
                   <Users className="w-3.5 h-3.5" /> View Members
                 </button>
-                <div className="flex items-center gap-1">
+                {canManage(list) ? <div className="flex items-center gap-1">
                   <button
                     onClick={() => openEditModal(list)}
                     className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 rounded hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
@@ -264,7 +267,7 @@ export default function Lists() {
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
-                </div>
+                </div> : <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Shared</span>}
               </div>
             </div>
           ))}
@@ -533,12 +536,12 @@ export default function Lists() {
                           <td className="px-4 py-3 font-mono text-xs text-slate-600 dark:text-slate-300">{m.email}</td>
                           <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{m.company || '-'}</td>
                           <td className="px-4 py-3 text-right">
-                            <button
+                            {canManage(selectedList) && <button
                               onClick={() => handleRemoveMember(m.id)}
                               className="text-red-600 dark:text-red-400 hover:text-red-800 font-semibold p-1 hover:bg-red-50 dark:hover:bg-red-950/40 rounded"
                             >
                               Remove
-                            </button>
+                            </button>}
                           </td>
                         </tr>
                       ))

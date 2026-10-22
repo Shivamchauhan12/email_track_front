@@ -1,13 +1,15 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Mail, Users, BarChart3, Layout, ListFilter, X } from 'lucide-react';
+import { LayoutDashboard, Mail, Users, BarChart3, Layout, ListFilter, X, Settings } from 'lucide-react';
+import Brand from './Brand';
 
 const navItems = [
-  { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/campaigns', icon: Mail, label: 'Campaigns' },
   { to: '/lists', icon: ListFilter, label: 'Lists' },
   { to: '/contacts', icon: Users, label: 'Contacts' },
   { to: '/templates', icon: Layout, label: 'Templates' },
   { to: '/analytics', icon: BarChart3, label: 'Analytics' },
+  { to: '/settings/smtp', icon: Settings, label: 'SMTP Settings' },
 ];
 
 export default function Sidebar({ isOpen, onClose }) {
@@ -29,11 +31,8 @@ export default function Sidebar({ isOpen, onClose }) {
         }`}
       >
         <div className="p-4 sm:p-6 flex items-center justify-between border-b border-gray-100 dark:border-gray-700 md:border-b-0">
-          <div className="flex items-center gap-2 md:hidden">
-            <Mail className="w-6 h-6 text-blue-600 dark:text-blue-400" />
-            <span className="font-bold text-gray-900 dark:text-white text-lg">Email Tracker</span>
-          </div>
-          <h2 className="hidden md:block text-lg font-bold text-gray-800 dark:text-gray-200">Menu</h2>
+          <div className="md:hidden"><Brand compact /></div>
+          <div className="hidden md:block"><Brand compact /></div>
           <button
             onClick={onClose}
             className="md:hidden p-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
@@ -66,4 +65,3 @@ export default function Sidebar({ isOpen, onClose }) {
     </>
   );
 }
-

@@ -1,7 +1,51 @@
+# Dependencies
 node_modules/
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+*.p12
+*.pfx
+client_secret*.json
+service-account*.json
+
+# Generated builds and reports
 dist/
 dist-ssr/
-*.local
-.env
-.env.local
+build/
+coverage/
+.nyc_output/
+.cache/
+*.tsbuildinfo
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Editor settings
+.idea/
+.vscode/
+.fleet/
+*.swp
+*.swo
+*~
+
+# Operating-system files
 .DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local deployment tooling
+.vercel/
+.netlify/
+
+# Package archives
+*.tgz

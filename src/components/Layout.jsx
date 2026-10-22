@@ -3,7 +3,8 @@ import { Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import Sidebar from './Sidebar';
-import { LogOut, Mail, Menu, Sun, Moon } from 'lucide-react';
+import { LogOut, Menu, Sun, Moon } from 'lucide-react';
+import Brand from './Brand';
 
 export default function Layout() {
   const { user, logout } = useAuth();
@@ -30,8 +31,7 @@ export default function Layout() {
               <Menu className="w-6 h-6" />
             </button>
             <div className="flex items-center gap-2">
-              <Mail className="w-6 h-6 text-blue-600 dark:text-blue-400 shrink-0" />
-              <h1 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white truncate">Email Tracker</h1>
+              <Brand compact />
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-4">
@@ -49,7 +49,7 @@ export default function Layout() {
               )}
             </button>
 
-            <span className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300 truncate max-w-[120px] sm:max-w-xs">{user?.name}</span>
+            <div className="hidden text-right sm:block"><p className="max-w-xs truncate text-sm font-semibold text-gray-700 dark:text-gray-200">{user?.name}</p><p className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">{user?.role === 'SUPERADMIN' ? 'Superadmin' : 'Subadmin'}</p></div>
             <button
               onClick={handleLogout}
               className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 py-1.5 px-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
@@ -66,4 +66,3 @@ export default function Layout() {
     </div>
   );
 }
-

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import api from '../services/api';
-import { ArrowLeft, Send, Users, Eye, MousePointer, Clock, RotateCcw, ArrowRight, CornerDownRight, X, AlertCircle, Edit3 } from 'lucide-react';
+import { ArrowLeft, Send, Users, Eye, MousePointer, Clock, RotateCcw, ArrowRight, CornerDownRight, X, AlertCircle, Edit3, Paperclip, Download, FileText, Video } from 'lucide-react';
 import { format } from 'date-fns';
 
 export default function CampaignDetail() {
@@ -199,6 +199,20 @@ export default function CampaignDetail() {
           </div>
         </div>
       </div>
+
+      {campaign.attachments?.length > 0 && (
+        <div className="card p-4 sm:p-6">
+          <h3 className="flex items-center gap-2 font-semibold text-slate-900 dark:text-slate-100"><Paperclip className="h-5 w-5 text-indigo-600" />Attachments ({campaign.attachments.length})</h3>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {campaign.attachments.map(file => (
+              <a key={file.id} href={file.secureUrl} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 transition hover:border-indigo-400 hover:bg-indigo-50/50 dark:border-slate-700 dark:hover:bg-indigo-950/20">
+                <div className="grid h-10 w-10 place-items-center rounded-lg bg-indigo-50 dark:bg-indigo-950/50">{file.mimeType.startsWith('video/') ? <Video className="h-4 w-4 text-indigo-600" /> : <FileText className="h-4 w-4 text-indigo-600" />}</div>
+                <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{file.fileName}</p><p className="text-xs text-slate-400">{(file.sizeBytes / 1024 / 1024).toFixed(2)} MB</p></div><Download className="h-4 w-4 text-slate-400" />
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Recipient Details & Tracked Links */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">

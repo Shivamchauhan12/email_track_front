@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../services/api';
-import { ArrowLeft, Link as LinkIcon, Tag, ListFilter, Search, UserPlus, X, Edit3, Check, Users } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { ArrowLeft, Link as LinkIcon, Tag, ListFilter, Search, UserPlus, X, Edit3, Check, Users, Paperclip, FileText, Video, Trash2, ShieldCheck } from 'lucide-react';
 
 export default function CreateCampaign() {
   const { id } = useParams();
   const navigate = useNavigate();
   const isEditMode = !!id;
+  const { user } = useAuth();
 
   const [form, setForm] = useState({
     name: '',
@@ -25,6 +27,11 @@ export default function CreateCampaign() {
   const [linkNames, setLinkNames] = useState({});
   const [saving, setSaving] = useState(false);
   const [loadingCampaign, setLoadingCampaign] = useState(isEditMode);
+  const [smtpConfig, setSmtpConfig] = useState(null);
+  const [existingAttachments, setExistingAttachments] = useState([]);
+  const [removedAttachmentIds, setRemovedAttachmentIds] = useState([]);
+  const [newAttachments, setNewAttachments] = useState([]);
+  const [attachmentError, setAttachmentError] = useState('');
 
   // User search states (debounced)
   const [searchQuery, setSearchQuery] = useState('');
@@ -42,10 +49,13 @@ export default function CreateCampaign() {
   const [editListContactIds, setEditListContactIds] = useState([]);
   const [editListSearch, setEditListSearch] = useState('');
   const [editListSearchContacts, setEditListSearchContacts] = useState([]);
+  const selectedList = availableLists.find(list => String(list.id) === String(selectedListId));
+  const canEditSelectedList = selectedList && (user?.role === 'SUPERADMIN' || selectedList.createdById === user?.id);
 
   useEffect(() => {
     fetchLists();
     fetchTemplates();
+    fetchSmtpConfig();
     if (isEditMode) {
       fetchExistingCampaign(id);
     }
@@ -85,6 +95,7 @@ export default function CreateCampaign() {
         });
         setLinkNames(linkMap);
       }
+      setExistingAttachments(data.attachments || []);
     } catch (err) {
       console.error(err);
       alert('Failed to load campaign for editing.');
@@ -92,6 +103,43 @@ export default function CreateCampaign() {
     } finally {
       setLoadingCampaign(false);
     }
+  };
+
+  const fetchSmtpConfig = async () => {
+    try {
+      const res = await api.get('/api/smtp');
+      setSmtpConfig(res.data.config?.verifiedAt ? res.data.config : null);
+    } catch (err) {
+      console.error('Failed to load SMTP settings:', err);
+    }
+  };
+
+  const activeExistingAttachments = existingAttachments.filter(file => !removedAttachmentIds.includes(file.id));
+  const totalAttachmentBytes = activeExistingAttachments.reduce((sum, file) => sum + file.sizeBytes, 0)
+    + newAttachments.reduce((sum, file) => sum + file.size, 0);
+
+  const handleAttachmentSelection = event => {
+    const files = Array.from(event.target.files || []);
+    setAttachmentError('');
+    const allowed = new Set(['application/pdf', 'video/mp4', 'video/webm', 'video/quicktime']);
+    if (files.some(file => !allowed.has(file.type))) {
+      setAttachmentError('Only PDF, MP4, WebM, and MOV files are supported.');
+      event.target.value = '';
+      return;
+    }
+    if (activeExistingAttachments.length + newAttachments.length + files.length > 3) {
+      setAttachmentError('A campaign can contain up to three attachments.');
+      event.target.value = '';
+      return;
+    }
+    const nextTotal = totalAttachmentBytes + files.reduce((sum, file) => sum + file.size, 0);
+    if (nextTotal > 5 * 1024 * 1024) {
+      setAttachmentError('All campaign attachments together must be 5 MB or less.');
+      event.target.value = '';
+      return;
+    }
+    setNewAttachments(current => [...current, ...files]);
+    event.target.value = '';
   };
 
   // Fetch available lists
@@ -270,11 +318,12 @@ export default function CreateCampaign() {
         name: linkNames[url] || ''
       }));
 
-      const payload = {
-        ...form,
-        contactIds: selectedContacts.map(c => c.id),
-        customLinks
-      };
+      const payload = new FormData();
+      Object.entries(form).forEach(([key, value]) => payload.append(key, value || ''));
+      payload.append('contactIds', JSON.stringify(selectedContacts.map(c => c.id)));
+      payload.append('customLinks', JSON.stringify(customLinks));
+      payload.append('removeAttachmentIds', JSON.stringify(removedAttachmentIds));
+      newAttachments.forEach(file => payload.append('attachments', file));
 
       if (isEditMode) {
         await api.put(`/api/campaigns/${id}`, payload);
@@ -332,29 +381,24 @@ export default function CreateCampaign() {
                 required
               />
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="label">From Email *</label>
-                <input
-                  type="email"
-                  className="input text-xs sm:text-sm"
-                  placeholder="newsletter@company.com"
-                  value={form.fromEmail}
-                  onChange={e => setForm({ ...form, fromEmail: e.target.value })}
-                  required
-                />
+            {smtpConfig ? (
+              <div className="flex items-center justify-between gap-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
+                <div className="flex min-w-0 items-center gap-3"><ShieldCheck className="h-5 w-5 shrink-0 text-emerald-600" /><div className="min-w-0"><p className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Verified sender</p><p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{smtpConfig.fromName || smtpConfig.fromEmail} &lt;{smtpConfig.fromEmail}&gt;</p></div></div>
+                <button type="button" onClick={() => navigate('/settings/smtp')} className="shrink-0 text-xs font-bold text-indigo-600 hover:underline">Change</button>
               </div>
-              <div>
-                <label className="label">From Name</label>
-                <input
-                  type="text"
-                  className="input text-xs sm:text-sm"
-                  placeholder="e.g. Sarah from Acme"
-                  value={form.fromName}
-                  onChange={e => setForm({ ...form, fromName: e.target.value })}
-                />
-              </div>
-            </div>
+            ) : (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">Configure and verify SMTP before creating this campaign. <button type="button" onClick={() => navigate('/settings/smtp')} className="font-bold underline">Open SMTP settings</button></div>
+            )}
+          </div>
+
+          <div className="card space-y-4 p-4 sm:p-6">
+            <div className="flex items-start justify-between gap-3"><div><h3 className="flex items-center gap-2 font-bold text-slate-900 dark:text-white"><Paperclip className="h-5 w-5 text-indigo-600" />Campaign attachments</h3><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Up to 3 PDF or video files, 5 MB combined per campaign.</p></div><span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{(totalAttachmentBytes / 1024 / 1024).toFixed(2)} / 5 MB</span></div>
+            {attachmentError && <div className="rounded-lg bg-red-50 p-3 text-xs text-red-700">{attachmentError}</div>}
+            {(activeExistingAttachments.length > 0 || newAttachments.length > 0) && <div className="space-y-2">
+              {activeExistingAttachments.map(file => <div key={file.id} className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700"><div className="grid h-9 w-9 place-items-center rounded-lg bg-indigo-50 dark:bg-indigo-950/50">{file.mimeType.startsWith('video/') ? <Video className="h-4 w-4 text-indigo-600" /> : <FileText className="h-4 w-4 text-indigo-600" />}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{file.fileName}</p><p className="text-xs text-slate-400">{(file.sizeBytes / 1024 / 1024).toFixed(2)} MB · Uploaded</p></div><button type="button" onClick={() => setRemovedAttachmentIds(ids => [...ids, file.id])} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label={`Remove ${file.fileName}`}><Trash2 className="h-4 w-4" /></button></div>)}
+              {newAttachments.map((file, index) => <div key={`${file.name}-${file.lastModified}`} className="flex items-center gap-3 rounded-xl border border-cyan-200 bg-cyan-50/50 p-3 dark:border-cyan-900 dark:bg-cyan-950/20"><div className="grid h-9 w-9 place-items-center rounded-lg bg-white dark:bg-slate-900">{file.type.startsWith('video/') ? <Video className="h-4 w-4 text-cyan-600" /> : <FileText className="h-4 w-4 text-cyan-600" />}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{file.name}</p><p className="text-xs text-slate-400">{(file.size / 1024 / 1024).toFixed(2)} MB · Ready to upload</p></div><button type="button" onClick={() => setNewAttachments(files => files.filter((_, itemIndex) => itemIndex !== index))} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label={`Remove ${file.name}`}><Trash2 className="h-4 w-4" /></button></div>)}
+            </div>}
+            <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 px-4 py-6 text-center transition hover:border-indigo-400 hover:bg-indigo-50/40 dark:border-slate-700 dark:hover:bg-indigo-950/20"><Paperclip className="h-6 w-6 text-indigo-500" /><span className="mt-2 text-sm font-bold text-slate-700 dark:text-slate-200">Choose PDF or video</span><span className="mt-1 text-xs text-slate-400">PDF, MP4, WebM, or MOV</span><input type="file" multiple accept=".pdf,.mp4,.webm,.mov,application/pdf,video/mp4,video/webm,video/quicktime" className="sr-only" onChange={handleAttachmentSelection} disabled={activeExistingAttachments.length + newAttachments.length >= 3} /></label>
           </div>
 
           <div className="card p-4 sm:p-6 space-y-4">
@@ -456,7 +500,7 @@ export default function CreateCampaign() {
                 <label className="label mb-0 text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">
                   Option 1: Select a List
                 </label>
-                {selectedListId && (
+                {canEditSelectedList && (
                   <button
                     type="button"
                     onClick={openEditSelectedListModal}
@@ -570,7 +614,7 @@ export default function CreateCampaign() {
 
           <button
             type="submit"
-            disabled={saving || selectedContacts.length === 0}
+            disabled={saving || selectedContacts.length === 0 || !smtpConfig}
             className="w-full btn-primary py-3 disabled:opacity-50 text-sm font-medium shadow-sm"
           >
             {saving ? `${isEditMode ? 'Updating' : 'Creating'} Campaign...` : `${isEditMode ? 'Save Campaign Changes' : 'Create Campaign'} (${selectedContacts.length} recipients)`}
