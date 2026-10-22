@@ -34,7 +34,8 @@ export default function SmtpSettings() {
   const [showManual, setShowManual] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  const { refreshUser } = useAuth();
+  const { user, refreshUser } = useAuth();
+  const canUseGoogle = user?.role === 'SUPERADMIN';
 
   const applyConfig = value => {
     setConfig(value);
@@ -159,7 +160,7 @@ export default function SmtpSettings() {
       <div>
         <p className="text-xs font-black uppercase tracking-[.16em] text-indigo-400">Account setup</p>
         <h2 className="mt-2 text-2xl font-black text-white">Email connection</h2>
-        <p className="mt-1 text-sm text-slate-400">Connect Gmail in one click, or configure another SMTP provider manually.</p>
+        <p className="mt-1 text-sm text-slate-400">{canUseGoogle ? 'Connect Gmail in one click, or configure another SMTP provider manually.' : 'Configure and verify the SMTP provider used to send your campaigns.'}</p>
       </div>
 
       <div className={`rounded-2xl border p-4 ${config?.verifiedAt ? 'border-emerald-900 bg-emerald-950/30' : 'border-amber-900 bg-amber-950/30'}`}>
@@ -177,7 +178,7 @@ export default function SmtpSettings() {
       {message && <div className="rounded-xl border border-emerald-900 bg-emerald-950/40 p-4 text-sm text-emerald-300">{message}</div>}
       {error && <div className="rounded-xl border border-red-900 bg-red-950/40 p-4 text-sm text-red-300">{error}</div>}
 
-      <section className="card overflow-hidden p-0">
+      {canUseGoogle && <section className="card overflow-hidden p-0">
         <div className="bg-gradient-to-br from-indigo-600/20 via-slate-900 to-cyan-600/10 p-6 sm:p-8">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-4">
@@ -211,9 +212,9 @@ export default function SmtpSettings() {
             <p className="mt-4 rounded-lg border border-amber-900/60 bg-amber-950/30 p-3 text-xs text-amber-300">Google OAuth is not configured on the server yet. Add the Google client environment variables, then restart the backend.</p>
           )}
         </div>
-      </section>
+      </section>}
 
-      {!isGoogleConnected && (
+      {(!isGoogleConnected || !canUseGoogle) && (
         <section className="card space-y-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div><h3 className="font-bold text-white">Manual SMTP</h3><p className="mt-1 text-sm text-slate-400">Use this for Outlook, SES, SendGrid, Brevo, or another SMTP service.</p></div>
@@ -234,7 +235,7 @@ export default function SmtpSettings() {
                 <div><label className="label">From email</label><input type="email" className="input" value={form.fromEmail} onChange={event => setForm({ ...form, fromEmail: event.target.value })} required /></div>
                 <div><label className="label">From name</label><input className="input" value={form.fromName || ''} onChange={event => setForm({ ...form, fromName: event.target.value })} placeholder="Your team or brand" /></div>
               </div>
-              <div className="rounded-xl border border-blue-900/60 bg-blue-950/30 p-4 text-xs leading-5 text-blue-300"><strong>Manual Gmail:</strong> use an App Password rather than your normal account password. Connecting Gmail above is easier and safer.</div>
+              <div className="rounded-xl border border-blue-900/60 bg-blue-950/30 p-4 text-xs leading-5 text-blue-300"><strong>Manual Gmail:</strong> use an App Password rather than your normal account password.{canUseGoogle ? ' Connecting Gmail above is easier and safer.' : ''}</div>
               <div className="flex flex-col gap-3 sm:flex-row">
                 <button disabled={saving} className="btn-primary flex flex-1 items-center justify-center gap-2 py-3 disabled:opacity-60"><MailCheck className="h-4 w-4" />{saving ? 'Verifying…' : 'Verify and save SMTP'}</button>
                 <button type="button" onClick={test} disabled={!config?.verifiedAt || testing} className="btn-secondary flex items-center justify-center gap-2 py-3 disabled:opacity-50"><Send className="h-4 w-4" />{testing ? 'Sending…' : 'Send test email'}</button>

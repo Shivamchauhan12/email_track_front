@@ -8,32 +8,32 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      fetchUser();
-    } else {
-      setLoading(false);
-    }
+    // Remove JWTs left by versions that used browser-readable storage.
+    localStorage.removeItem('token');
+    fetchUser();
   }, []);
 
   const fetchUser = async () => {
     try {
-      const res = await api.get('/api/auth/me');
+      const res = await api.get('/api/auth/me', {
+        showGlobalLoader: false,
+        suppressGlobalErrorToast: true,
+        skipAuthRedirect: true
+      });
       setUser(res.data);
     } catch {
-      logout();
+      setUser(null);
     } finally {
       setLoading(false);
     }
   };
 
-  const login = (token, userData) => {
-    localStorage.setItem('token', token);
+  const login = (userData) => {
     setUser(userData);
   };
 
-  const logout = () => {
-    localStorage.removeItem('token');
+  const logout = async () => {
+    await api.post('/api/auth/logout', {}, { skipAuthRedirect: true });
     setUser(null);
   };
 

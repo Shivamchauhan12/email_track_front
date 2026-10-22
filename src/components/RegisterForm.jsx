@@ -25,7 +25,7 @@ export default function RegisterForm({ compact = false }) {
         email: form.email,
         password: form.password
       });
-      login(response.data.token, response.data.user);
+      login(response.data.user);
       navigate('/settings/smtp');
     } catch (requestError) {
       setError(requestError.response?.data?.error || 'Unable to create your account.');

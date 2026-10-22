@@ -11,10 +11,18 @@ export default function Layout() {
   const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await logout();
+      navigate('/login');
+    } catch {
+      // The global API toast explains the failure; keep the active session visible.
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   return (
@@ -52,10 +60,11 @@ export default function Layout() {
             <div className="hidden text-right sm:block"><p className="max-w-xs truncate text-sm font-semibold text-gray-700 dark:text-gray-200">{user?.name}</p><p className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">{user?.role === 'SUPERADMIN' ? 'Superadmin' : 'Subadmin'}</p></div>
             <button
               onClick={handleLogout}
-              className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 py-1.5 px-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
+              disabled={loggingOut}
+              className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 py-1.5 px-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
             >
               <LogOut className="w-4 h-4 shrink-0" />
-              <span className="hidden sm:inline">Logout</span>
+              <span className="hidden sm:inline">{loggingOut ? 'Logging out...' : 'Logout'}</span>
             </button>
           </div>
         </header>

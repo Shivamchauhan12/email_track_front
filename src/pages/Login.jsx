@@ -19,7 +19,7 @@ export default function Login() {
     setLoading(true);
     try {
       const response = await api.post('/api/auth/login', form);
-      login(response.data.token, response.data.user);
+      login(response.data.user);
       navigate(response.data.user.hasSmtpConfig ? '/dashboard' : '/settings/smtp');
     } catch (requestError) {
       setError(requestError.response?.data?.error || 'Unable to sign in.');

@@ -55,8 +55,23 @@ export default function Campaigns() {
         </Link>
       </div>
 
-      <div className="grid gap-3 sm:gap-4">
-        {campaigns.map((c) => (
+      {campaigns.length === 0 ? (
+        <div className="card flex min-h-[320px] flex-col items-center justify-center px-5 py-12 text-center">
+          <div className="grid h-16 w-16 place-items-center rounded-2xl border border-indigo-500/20 bg-indigo-500/10 text-indigo-400">
+            <Send className="h-7 w-7" />
+          </div>
+          <h3 className="mt-5 text-lg font-black text-slate-900 dark:text-white">No campaigns yet</h3>
+          <p className="mt-2 max-w-md text-sm leading-6 text-slate-500 dark:text-slate-400">
+            Create your first campaign to send emails and start collecting open and click analytics.
+          </p>
+          <Link to="/campaigns/new" className="btn-primary mt-6 flex items-center gap-2">
+            <Plus className="h-4 w-4" />
+            Create your first campaign
+          </Link>
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:gap-4">
+          {campaigns.map((c) => (
           <div key={c.id} className="card p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2 mb-1">
@@ -115,8 +130,9 @@ export default function Campaigns() {
               </button>
             </div>
           </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
