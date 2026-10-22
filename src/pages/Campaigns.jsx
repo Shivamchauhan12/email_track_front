@@ -72,64 +72,77 @@ export default function Campaigns() {
       ) : (
         <div className="grid gap-3 sm:gap-4">
           {campaigns.map((c) => (
-          <div key={c.id} className="card p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex-1 min-w-0">
-              <div className="flex flex-wrap items-center gap-2 mb-1">
-                <h3 className="font-semibold text-base sm:text-lg text-slate-900 dark:text-slate-100 truncate max-w-full">{c.name}</h3>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-medium ${
-                  c.status === 'SENT' ? 'bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-400' :
-                  c.status === 'SENDING' ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950/60 dark:text-yellow-400' :
-                  'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                }`}>
-                  {c.status}
-                </span>
+            <article key={c.id} className="card overflow-hidden !p-0">
+              <div className="p-4 sm:p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="break-words text-base font-bold leading-snug text-slate-900 dark:text-slate-100 sm:text-lg">{c.name}</h3>
+                    <p className="mt-1 break-words text-xs leading-5 text-slate-500 dark:text-slate-400 sm:text-sm">{c.subject || 'No subject'}</p>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wide sm:text-xs ${
+                    c.status === 'SENT' ? 'bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-400' :
+                    c.status === 'SENDING' ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950/60 dark:text-yellow-400' :
+                    'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                  }`}>
+                    {c.status}
+                  </span>
+                </div>
+
+                <div className="mt-4 grid grid-cols-3 gap-2">
+                  <div className="min-w-0 rounded-lg bg-slate-50 px-2 py-2.5 text-center dark:bg-slate-800/70">
+                    <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">{c.stats.totalRecipients}</p>
+                    <p className="mt-0.5 truncate text-[10px] font-medium text-slate-500 dark:text-slate-400 sm:text-xs">Recipients</p>
+                  </div>
+                  <div className="min-w-0 rounded-lg bg-slate-50 px-2 py-2.5 text-center dark:bg-slate-800/70">
+                    <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">{c.stats.uniqueOpens} <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">({c.stats.openRate}%)</span></p>
+                    <p className="mt-0.5 truncate text-[10px] font-medium text-slate-500 dark:text-slate-400 sm:text-xs">Opens</p>
+                  </div>
+                  <div className="min-w-0 rounded-lg bg-slate-50 px-2 py-2.5 text-center dark:bg-slate-800/70">
+                    <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">{c._count.links}</p>
+                    <p className="mt-0.5 truncate text-[10px] font-medium text-slate-500 dark:text-slate-400 sm:text-xs">Links</p>
+                  </div>
+                </div>
               </div>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 truncate">{c.subject}</p>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                <span>{c.stats.totalRecipients} recipients</span>
-                <span>{c.stats.uniqueOpens} opens ({c.stats.openRate}%)</span>
-                <span>{c._count.links} links</span>
+
+              <div className="grid grid-cols-2 gap-2 border-t border-slate-100 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-950/30 sm:flex sm:items-center sm:justify-end">
+                <Link
+                  to={`/campaigns/${c.id}`}
+                  className="flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-600 dark:text-slate-300 dark:hover:bg-blue-950/40 dark:hover:text-blue-400 sm:text-sm"
+                  title="View Details"
+                >
+                  <Eye className="h-4 w-4" />
+                  <span>View</span>
+                </Link>
+                {c.status === 'DRAFT' && (
+                  <>
+                    <Link
+                      to={`/campaigns/${c.id}/edit`}
+                      className="flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-indigo-50 hover:text-indigo-600 dark:text-slate-300 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-400 sm:text-sm"
+                      title="Edit Campaign Draft"
+                    >
+                      <Edit3 className="h-4 w-4" />
+                      <span>Edit</span>
+                    </Link>
+                    <button
+                      onClick={() => handleSend(c.id)}
+                      className="flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-green-50 hover:text-green-600 dark:text-slate-300 dark:hover:bg-green-950/40 dark:hover:text-green-400 sm:text-sm"
+                      title="Send Campaign"
+                    >
+                      <Send className="h-4 w-4" />
+                      <span>Send</span>
+                    </button>
+                  </>
+                )}
+                <button
+                  onClick={() => handleDelete(c.id)}
+                  className="flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-red-50 hover:text-red-600 dark:text-slate-300 dark:hover:bg-red-950/40 dark:hover:text-red-400 sm:text-sm"
+                  title="Delete Campaign"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  <span>Delete</span>
+                </button>
               </div>
-            </div>
-            <div className="flex items-center justify-end gap-2 border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-100 dark:border-slate-800">
-              <Link
-                to={`/campaigns/${c.id}`}
-                className="p-2 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-medium sm:text-sm"
-                title="View Details"
-              >
-                <Eye className="w-4 h-4" />
-                <span className="sm:hidden">View</span>
-              </Link>
-              {c.status === 'DRAFT' && (
-                <>
-                  <Link
-                    to={`/campaigns/${c.id}/edit`}
-                    className="p-2 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-medium sm:text-sm"
-                    title="Edit Campaign Draft"
-                  >
-                    <Edit3 className="w-4 h-4" />
-                    <span className="sm:hidden">Edit</span>
-                  </Link>
-                  <button
-                    onClick={() => handleSend(c.id)}
-                    className="p-2 text-slate-500 dark:text-slate-400 hover:text-green-600 dark:hover:text-green-400 hover:bg-green-50 dark:hover:bg-green-950/40 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-medium sm:text-sm"
-                    title="Send Campaign"
-                  >
-                    <Send className="w-4 h-4" />
-                    <span className="sm:hidden">Send</span>
-                  </button>
-                </>
-              )}
-              <button
-                onClick={() => handleDelete(c.id)}
-                className="p-2 text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-medium sm:text-sm"
-                title="Delete"
-              >
-                <Trash2 className="w-4 h-4" />
-                <span className="sm:hidden">Delete</span>
-              </button>
-            </div>
-          </div>
+            </article>
           ))}
         </div>
       )}

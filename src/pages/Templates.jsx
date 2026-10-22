@@ -2,6 +2,43 @@ import { useState, useEffect } from 'react';
 import api from '../services/api';
 import { Layout, Plus, Trash2, Edit3, Eye, Copy, Sparkles, Check } from 'lucide-react';
 
+const buildPreviewDocument = (template) => {
+  const previewHtml = (template?.bodyHtml || '<p>This template has no content yet.</p>')
+    .replace(/{{firstName}}/g, 'John')
+    .replace(/{{lastName}}/g, 'Doe')
+    .replace(/{{email}}/g, 'john@example.com')
+    .replace(/{{company}}/g, 'Acme Corp');
+
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      :root { color-scheme: light; }
+      * { box-sizing: border-box; }
+      html, body { min-height: 100%; }
+      body {
+        margin: 0;
+        padding: 24px;
+        overflow-wrap: anywhere;
+        background: #ffffff;
+        color: #0f172a;
+        font-family: Arial, Helvetica, sans-serif;
+        line-height: 1.55;
+      }
+      img, video { max-width: 100%; height: auto; }
+      table { max-width: 100%; }
+      a { color: #2563eb; }
+      @media (max-width: 640px) {
+        body { padding: 16px; }
+      }
+    </style>
+  </head>
+  <body>${previewHtml}</body>
+</html>`;
+};
+
 export default function Templates() {
   const [defaults, setDefaults] = useState([]);
   const [customTemplates, setCustomTemplates] = useState([]);
@@ -328,36 +365,33 @@ export default function Templates() {
 
       {/* Preview Modal */}
       {previewTemplate && (
-        <div className="fixed inset-0 bg-gray-900/60 z-50 flex items-center justify-center p-4 overflow-y-auto backdrop-blur-sm">
-          <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col my-auto border border-gray-200 dark:border-slate-800">
-            <div className="p-4 sm:p-5 border-b border-gray-200 dark:border-slate-800 flex items-center justify-between">
-              <div>
-                <h3 className="font-bold text-gray-900 dark:text-slate-100 text-lg">{previewTemplate.name}</h3>
-                <p className="text-xs text-gray-500 dark:text-slate-400">Subject: {previewTemplate.subject || 'N/A'}</p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-gray-950/75 p-0 backdrop-blur-sm sm:p-4">
+          <div className="flex h-[100dvh] w-full flex-col overflow-hidden border-gray-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 sm:h-[90vh] sm:max-w-4xl sm:rounded-2xl sm:border">
+            <div className="flex shrink-0 items-start justify-between gap-4 border-b border-gray-200 p-4 dark:border-slate-800 sm:items-center sm:p-5">
+              <div className="min-w-0">
+                <h3 className="truncate text-base font-bold text-gray-900 dark:text-slate-100 sm:text-lg">{previewTemplate.name}</h3>
+                <p className="mt-0.5 truncate text-xs text-gray-500 dark:text-slate-400">Subject: {previewTemplate.subject || 'N/A'}</p>
               </div>
               <button
                 onClick={() => setPreviewTemplate(null)}
-                className="text-gray-400 hover:text-gray-600 dark:hover:text-slate-200 text-xl font-bold p-1"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                aria-label="Close template preview"
               >
                 ✕
               </button>
             </div>
-            <div className="p-6 overflow-y-auto bg-gray-50 dark:bg-slate-950 flex-1">
-              <div
-                className="bg-white p-6 rounded-lg shadow-sm border border-gray-200 max-w-2xl mx-auto min-h-[300px]"
-                dangerouslySetInnerHTML={{
-                  __html: previewTemplate.bodyHtml
-                    .replace(/{{firstName}}/g, 'John')
-                    .replace(/{{lastName}}/g, 'Doe')
-                    .replace(/{{email}}/g, 'john@example.com')
-                    .replace(/{{company}}/g, 'Acme Corp')
-                }}
+            <div className="min-h-0 flex-1 overflow-hidden bg-slate-100 p-2 dark:bg-slate-950 sm:p-5">
+              <iframe
+                title={`${previewTemplate.name} email preview`}
+                sandbox=""
+                srcDoc={buildPreviewDocument(previewTemplate)}
+                className="h-full w-full rounded-lg border border-slate-200 bg-white shadow-sm"
               />
             </div>
-            <div className="p-4 border-t border-gray-200 dark:border-slate-800 flex justify-end">
+            <div className="flex shrink-0 justify-end border-t border-gray-200 p-3 dark:border-slate-800 sm:p-4">
               <button
                 onClick={() => setPreviewTemplate(null)}
-                className="btn-primary text-sm py-2 px-4"
+                className="btn-primary w-full px-4 py-2 text-sm sm:w-auto"
               >
                 Close Preview
               </button>
