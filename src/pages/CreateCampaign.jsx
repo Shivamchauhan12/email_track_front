@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { ArrowLeft, Link as LinkIcon, Tag, ListFilter, Search, UserPlus, X, Edit3, Check, Users, Paperclip, FileText, Video, Trash2, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Link as LinkIcon, Tag, ListFilter, Search, UserPlus, X, Edit3, Check, Users, Paperclip, FileText, Video, Trash2, ShieldCheck, BriefcaseBusiness, Megaphone } from 'lucide-react';
 
 export default function CreateCampaign() {
   const { id } = useParams();
@@ -16,8 +16,10 @@ export default function CreateCampaign() {
     fromEmail: '',
     fromName: '',
     bodyHtml: '',
-    bodyText: ''
+    bodyText: '',
+    campaignType: 'MARKETING'
   });
+  const isJobApplication = form.campaignType === 'JOB_APPLICATION';
 
   // Recipient selection states
   const [selectedListId, setSelectedListId] = useState('');
@@ -32,6 +34,7 @@ export default function CreateCampaign() {
   const [removedAttachmentIds, setRemovedAttachmentIds] = useState([]);
   const [newAttachments, setNewAttachments] = useState([]);
   const [attachmentError, setAttachmentError] = useState('');
+  const [contentError, setContentError] = useState('');
 
   // User search states (debounced)
   const [searchQuery, setSearchQuery] = useState('');
@@ -79,7 +82,8 @@ export default function CreateCampaign() {
         fromEmail: data.fromEmail || '',
         fromName: data.fromName || '',
         bodyHtml: data.bodyHtml || '',
-        bodyText: data.bodyText || ''
+        bodyText: data.bodyText || '',
+        campaignType: data.campaignType || 'MARKETING'
       });
 
       // Populate selected contacts from existing campaign contacts
@@ -121,6 +125,29 @@ export default function CreateCampaign() {
   const handleAttachmentSelection = event => {
     const files = Array.from(event.target.files || []);
     setAttachmentError('');
+
+    if (isJobApplication) {
+      if (files.some(file => file.type !== 'application/pdf')) {
+        setAttachmentError('Job application campaigns support only a PDF resume.');
+        event.target.value = '';
+        return;
+      }
+      if (activeExistingAttachments.length + newAttachments.length + files.length > 1) {
+        setAttachmentError('Job application campaigns can contain only one resume PDF.');
+        event.target.value = '';
+        return;
+      }
+      const nextTotal = totalAttachmentBytes + files.reduce((sum, file) => sum + file.size, 0);
+      if (nextTotal >= 1024 * 1024) {
+        setAttachmentError('The resume PDF must be smaller than 1 MB.');
+        event.target.value = '';
+        return;
+      }
+      setNewAttachments(current => [...current, ...files]);
+      event.target.value = '';
+      return;
+    }
+
     const allowed = new Set(['application/pdf', 'video/mp4', 'video/webm', 'video/quicktime']);
     if (files.some(file => !allowed.has(file.type))) {
       setAttachmentError('Only PDF, MP4, WebM, and MOV files are supported.');
@@ -140,6 +167,11 @@ export default function CreateCampaign() {
     }
     setNewAttachments(current => [...current, ...files]);
     event.target.value = '';
+  };
+
+  const handleCampaignTypeChange = campaignType => {
+    setForm(current => ({ ...current, campaignType }));
+    setAttachmentError('');
   };
 
   // Fetch available lists
@@ -306,9 +338,27 @@ export default function CreateCampaign() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!form.bodyHtml.trim() && !form.bodyText.trim()) {
+      setContentError('Add HTML content or a plain text message before creating the campaign.');
+      return;
+    }
+    setContentError('');
+
     if (selectedContacts.length === 0) {
       alert('Please select at least one recipient for this campaign.');
       return;
+    }
+
+    if (isJobApplication) {
+      const attachments = [...activeExistingAttachments, ...newAttachments];
+      if (attachments.length > 1 || attachments.some(file => (file.mimeType || file.type) !== 'application/pdf')) {
+        setAttachmentError('Job application campaigns can contain only one PDF resume.');
+        return;
+      }
+      if (totalAttachmentBytes >= 1024 * 1024) {
+        setAttachmentError('The resume PDF must be smaller than 1 MB.');
+        return;
+      }
     }
 
     setSaving(true);
@@ -360,6 +410,38 @@ export default function CreateCampaign() {
         <div className="lg:col-span-2 space-y-4">
           <div className="card p-4 sm:p-6 space-y-4">
             <div>
+              <label className="label">Campaign Type *</label>
+              <select
+                className="input text-xs sm:text-sm"
+                value={form.campaignType}
+                onChange={e => handleCampaignTypeChange(e.target.value)}
+              >
+                <option value="MARKETING">Marketing campaign</option>
+                <option value="JOB_APPLICATION">Job application from personal email</option>
+              </select>
+            </div>
+
+            {isJobApplication ? (
+              <div className="rounded-xl border border-cyan-200 bg-cyan-50 p-4 dark:border-cyan-900 dark:bg-cyan-950/30">
+                <div className="flex items-start gap-3">
+                  <BriefcaseBusiness className="mt-0.5 h-5 w-5 shrink-0 text-cyan-700 dark:text-cyan-400" />
+                  <div>
+                    <p className="text-sm font-bold text-cyan-950 dark:text-cyan-100">Personal job application delivery</p>
+                    <p className="mt-1 text-xs leading-5 text-cyan-800 dark:text-cyan-300">Open tracking stays enabled. Links remain direct and are not rewritten. The marketing unsubscribe footer and list headers are disabled. A random 3–7 minute delay is used between recipients, with no application daily-count limit.</p>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-start gap-3 rounded-xl border border-indigo-200 bg-indigo-50 p-4 dark:border-indigo-900 dark:bg-indigo-950/30">
+                <Megaphone className="mt-0.5 h-5 w-5 shrink-0 text-indigo-700 dark:text-indigo-400" />
+                <div>
+                  <p className="text-sm font-bold text-indigo-950 dark:text-indigo-100">Standard tracked campaign</p>
+                  <p className="mt-1 text-xs leading-5 text-indigo-800 dark:text-indigo-300">Open and click tracking, visible unsubscribe content, one-click list headers, and normal campaign pacing remain enabled.</p>
+                </div>
+              </div>
+            )}
+
+            <div>
               <label className="label">Campaign Name *</label>
               <input
                 type="text"
@@ -392,19 +474,19 @@ export default function CreateCampaign() {
           </div>
 
           <div className="card space-y-4 p-4 sm:p-6">
-            <div className="flex items-start justify-between gap-3"><div><h3 className="flex items-center gap-2 font-bold text-slate-900 dark:text-white"><Paperclip className="h-5 w-5 text-indigo-600" />Campaign attachments</h3><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Up to 3 PDF or video files, 5 MB combined per campaign.</p></div><span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{(totalAttachmentBytes / 1024 / 1024).toFixed(2)} / 5 MB</span></div>
+            <div className="flex items-start justify-between gap-3"><div><h3 className="flex items-center gap-2 font-bold text-slate-900 dark:text-white"><Paperclip className="h-5 w-5 text-indigo-600" />{isJobApplication ? 'Resume attachment' : 'Campaign attachments'}</h3><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{isJobApplication ? 'One PDF resume smaller than 1 MB.' : 'Up to 3 PDF or video files, 5 MB combined per campaign.'}</p></div><span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{(totalAttachmentBytes / 1024 / 1024).toFixed(2)} / {isJobApplication ? '1' : '5'} MB</span></div>
             {attachmentError && <div className="rounded-lg bg-red-50 p-3 text-xs text-red-700">{attachmentError}</div>}
             {(activeExistingAttachments.length > 0 || newAttachments.length > 0) && <div className="space-y-2">
               {activeExistingAttachments.map(file => <div key={file.id} className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700"><div className="grid h-9 w-9 place-items-center rounded-lg bg-indigo-50 dark:bg-indigo-950/50">{file.mimeType.startsWith('video/') ? <Video className="h-4 w-4 text-indigo-600" /> : <FileText className="h-4 w-4 text-indigo-600" />}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{file.fileName}</p><p className="text-xs text-slate-400">{(file.sizeBytes / 1024 / 1024).toFixed(2)} MB · Uploaded</p></div><button type="button" onClick={() => setRemovedAttachmentIds(ids => [...ids, file.id])} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label={`Remove ${file.fileName}`}><Trash2 className="h-4 w-4" /></button></div>)}
               {newAttachments.map((file, index) => <div key={`${file.name}-${file.lastModified}`} className="flex items-center gap-3 rounded-xl border border-cyan-200 bg-cyan-50/50 p-3 dark:border-cyan-900 dark:bg-cyan-950/20"><div className="grid h-9 w-9 place-items-center rounded-lg bg-white dark:bg-slate-900">{file.type.startsWith('video/') ? <Video className="h-4 w-4 text-cyan-600" /> : <FileText className="h-4 w-4 text-cyan-600" />}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{file.name}</p><p className="text-xs text-slate-400">{(file.size / 1024 / 1024).toFixed(2)} MB · Ready to upload</p></div><button type="button" onClick={() => setNewAttachments(files => files.filter((_, itemIndex) => itemIndex !== index))} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label={`Remove ${file.name}`}><Trash2 className="h-4 w-4" /></button></div>)}
             </div>}
-            <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 px-4 py-6 text-center transition hover:border-indigo-400 hover:bg-indigo-50/40 dark:border-slate-700 dark:hover:bg-indigo-950/20"><Paperclip className="h-6 w-6 text-indigo-500" /><span className="mt-2 text-sm font-bold text-slate-700 dark:text-slate-200">Choose PDF or video</span><span className="mt-1 text-xs text-slate-400">PDF, MP4, WebM, or MOV</span><input type="file" multiple accept=".pdf,.mp4,.webm,.mov,application/pdf,video/mp4,video/webm,video/quicktime" className="sr-only" onChange={handleAttachmentSelection} disabled={activeExistingAttachments.length + newAttachments.length >= 3} /></label>
+            <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 px-4 py-6 text-center transition hover:border-indigo-400 hover:bg-indigo-50/40 dark:border-slate-700 dark:hover:bg-indigo-950/20"><Paperclip className="h-6 w-6 text-indigo-500" /><span className="mt-2 text-sm font-bold text-slate-700 dark:text-slate-200">{isJobApplication ? 'Choose resume PDF' : 'Choose PDF or video'}</span><span className="mt-1 text-xs text-slate-400">{isJobApplication ? 'PDF only, smaller than 1 MB' : 'PDF, MP4, WebM, or MOV'}</span><input type="file" multiple={!isJobApplication} accept={isJobApplication ? '.pdf,application/pdf' : '.pdf,.mp4,.webm,.mov,application/pdf,video/mp4,video/webm,video/quicktime'} className="sr-only" onChange={handleAttachmentSelection} disabled={activeExistingAttachments.length + newAttachments.length >= (isJobApplication ? 1 : 3)} /></label>
           </div>
 
           <div className="card p-4 sm:p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
               <div className="flex items-center gap-2">
-                <label className="label mb-0">Email Body (HTML) *</label>
+                <label className="label mb-0">HTML Email (optional)</label>
                 <button
                   type="button"
                   onClick={() => setShowTemplateModal(true)}
@@ -426,27 +508,39 @@ export default function CreateCampaign() {
                 ))}
               </div>
             </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Provide HTML, plain text, or both. At least one version is required.</p>
+            {contentError && (
+              <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+                {contentError}
+              </div>
+            )}
             <textarea
               className="input font-mono text-xs sm:text-sm"
               rows={12}
               value={form.bodyHtml}
-              onChange={e => setForm({ ...form, bodyHtml: e.target.value })}
+              onChange={e => {
+                setForm({ ...form, bodyHtml: e.target.value });
+                if (e.target.value.trim() || form.bodyText.trim()) setContentError('');
+              }}
               placeholder="<p>Hello {{firstName}},</p><p>Check out our latest product feature <a href='https://example.com/demo'>here</a>!</p>"
-              required
             />
             <div>
-              <label className="label">Plain Text Version (optional)</label>
+              <label className="label">Plain Text Email (optional)</label>
               <textarea
                 className="input text-xs sm:text-sm"
                 rows={3}
                 value={form.bodyText}
-                onChange={e => setForm({ ...form, bodyText: e.target.value })}
+                onChange={e => {
+                  setForm({ ...form, bodyText: e.target.value });
+                  if (e.target.value.trim() || form.bodyHtml.trim()) setContentError('');
+                }}
+                placeholder="Hello {{firstName}}, type your plain text email here..."
               />
             </div>
           </div>
 
           {/* Tracked Links */}
-          {detectedLinks.length > 0 && (
+          {detectedLinks.length > 0 && !isJobApplication && (
             <div className="card p-4 sm:p-6 border-l-4 border-blue-600 dark:border-blue-500 space-y-3">
               <div className="flex items-center gap-2">
                 <LinkIcon className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0" />
@@ -471,6 +565,11 @@ export default function CreateCampaign() {
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+          {detectedLinks.length > 0 && isJobApplication && (
+            <div className="rounded-xl border border-cyan-200 bg-cyan-50 p-4 text-xs leading-5 text-cyan-800 dark:border-cyan-900 dark:bg-cyan-950/30 dark:text-cyan-300">
+              This template contains {detectedLinks.length} direct {detectedLinks.length === 1 ? 'link' : 'links'}. Job application mode leaves every destination unchanged and does not create click redirects. Open tracking remains active through the email pixel.
             </div>
           )}
         </div>

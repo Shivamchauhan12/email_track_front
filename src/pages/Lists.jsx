@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { Plus, Trash2, Edit3, Search, Users, FolderOpen, UserPlus, UserMinus, X, Check } from 'lucide-react';
+import { Plus, Trash2, Edit3, Search, Users, FolderOpen, UserPlus, UserMinus, X, Check, EyeOff } from 'lucide-react';
 
 export default function Lists() {
   const { user } = useAuth();
@@ -23,6 +23,7 @@ export default function Lists() {
   const [allContacts, setAllContacts] = useState([]);
   const [contactSearch, setContactSearch] = useState('');
   const [contactLoading, setContactLoading] = useState(false);
+  const [contactSource, setContactSource] = useState('ALL');
 
   // List View Members State
   const [listMembers, setListMembers] = useState([]);
@@ -46,11 +47,26 @@ export default function Lists() {
     }
   };
 
-  const fetchContacts = async (query = '') => {
+  const fetchContacts = async (query = '', source = 'ALL') => {
     try {
       setContactLoading(true);
-      const res = await api.get(`/api/contacts?search=${encodeURIComponent(query)}&limit=100`);
-      setAllContacts(res.data.contacts || []);
+      if (source === 'UNOPENED') {
+        const res = await api.get(`/api/lists/audiences/unopened?search=${encodeURIComponent(query)}`);
+        setAllContacts(res.data.contacts || []);
+        return;
+      }
+
+      const pageSize = 250;
+      const firstPage = await api.get(`/api/contacts?search=${encodeURIComponent(query)}&page=1&limit=${pageSize}`);
+      const contacts = [...(firstPage.data.contacts || [])];
+      const totalPages = Number(firstPage.data.pages || 1);
+
+      for (let page = 2; page <= totalPages; page += 1) {
+        const response = await api.get(`/api/contacts?search=${encodeURIComponent(query)}&page=${page}&limit=${pageSize}`);
+        contacts.push(...(response.data.contacts || []));
+      }
+
+      setAllContacts(contacts);
     } catch (err) {
       console.error(err);
     } finally {
@@ -61,18 +77,30 @@ export default function Lists() {
   useEffect(() => {
     if (showCreateModal || showEditModal) {
       const timer = setTimeout(() => {
-        fetchContacts(contactSearch);
+        fetchContacts(contactSearch, showCreateModal ? contactSource : 'ALL');
       }, 300);
       return () => clearTimeout(timer);
     }
-  }, [contactSearch, showCreateModal, showEditModal]);
+  }, [contactSearch, contactSource, showCreateModal, showEditModal]);
 
   const openCreateModal = () => {
     setListForm({ name: '', description: '' });
     setSelectedUserIds([]);
     setContactSearch('');
-    fetchContacts('');
+    setContactSource('ALL');
+    fetchContacts('', 'ALL');
     setShowCreateModal(true);
+  };
+
+  const handleContactSourceChange = source => {
+    setContactSource(source);
+    setSelectedUserIds([]);
+    setContactSearch('');
+    setAllContacts([]);
+  };
+
+  const selectAllVisibleContacts = () => {
+    setSelectedUserIds(current => [...new Set([...current, ...allContacts.map(contact => contact.id)])]);
   };
 
   const handleCreateList = async (e) => {
@@ -309,26 +337,61 @@ export default function Lists() {
                 />
               </div>
 
+              <div className="space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+                <div>
+                  <label className="label">Contact Source</label>
+                  <select
+                    className="input text-xs sm:text-sm"
+                    value={contactSource}
+                    onChange={event => handleContactSourceChange(event.target.value)}
+                  >
+                    <option value="ALL">All available contacts</option>
+                    <option value="UNOPENED">Previously emailed but not opened</option>
+                  </select>
+                </div>
+
+                {contactSource === 'UNOPENED' && (
+                  <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/30">
+                    <EyeOff className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+                    <div>
+                      <p className="text-xs font-bold text-amber-900 dark:text-amber-200">Unopened recipients across all your campaigns</p>
+                      <p className="mt-1 text-xs leading-5 text-amber-800 dark:text-amber-300">Shows each contact once when at least one successful campaign delivery from your account remains unopened. Emails sent by other accounts are not included.</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               {/* Add Existing Users Section */}
               <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <div className="flex items-center justify-between">
                   <label className="label mb-0">Add Existing Users ({selectedUserIds.length} selected)</label>
-                  {selectedUserIds.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedUserIds([])}
-                      className="text-xs text-red-600 dark:text-red-400 hover:underline"
-                    >
-                      Clear Selection
-                    </button>
-                  )}
+                  <div className="flex items-center gap-3">
+                    {allContacts.some(contact => !selectedUserIds.includes(contact.id)) && (
+                      <button
+                        type="button"
+                        onClick={selectAllVisibleContacts}
+                        className="text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                      >
+                        Select all {allContacts.length}
+                      </button>
+                    )}
+                    {selectedUserIds.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedUserIds([])}
+                        className="text-xs text-red-600 dark:text-red-400 hover:underline"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500" />
                   <input
                     type="text"
-                    placeholder="Search users by name or email..."
+                    placeholder={contactSource === 'UNOPENED' ? 'Search unopened recipients...' : 'Search users by name or email...'}
                     className="input pl-10 text-xs sm:text-sm"
                     value={contactSearch}
                     onChange={e => setContactSearch(e.target.value)}
@@ -351,9 +414,14 @@ export default function Lists() {
                             isSelected ? 'bg-blue-50/70 dark:bg-blue-950/40' : ''
                           }`}
                         >
-                          <div>
+                          <div className="min-w-0">
                             <p className="font-medium text-slate-900 dark:text-slate-100">{c.firstName} {c.lastName}</p>
-                            <p className="text-slate-500 dark:text-slate-400 font-mono">{c.email}</p>
+                            <p className="truncate text-slate-500 dark:text-slate-400 font-mono">{c.email}</p>
+                            {contactSource === 'UNOPENED' && (
+                              <p className="mt-1 text-[10px] font-semibold text-amber-600 dark:text-amber-400">
+                                {c.unopenedCampaignCount} unopened {c.unopenedCampaignCount === 1 ? 'campaign' : 'campaigns'}{c.lastCampaign?.name ? ` · Latest: ${c.lastCampaign.name}` : ''}
+                              </p>
+                            )}
                           </div>
                           <div className={`w-5 h-5 rounded border flex items-center justify-center ${
                             isSelected ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-300 dark:border-slate-700'
