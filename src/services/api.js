@@ -25,8 +25,10 @@ const getErrorMessage = error => {
   return 'Something went wrong. Please try again.';
 };
 
+const rawBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/',
+  baseURL: rawBaseUrl.replace(/\/$/, ''),
   withCredentials: true,
 });
 

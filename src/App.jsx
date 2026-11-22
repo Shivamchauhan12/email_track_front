@@ -15,6 +15,7 @@ import Lists from './pages/Lists';
 import Analytics from './pages/Analytics';
 import Templates from './pages/Templates';
 import SmtpSettings from './pages/SmtpSettings';
+import QueueAnalytics from './pages/QueueAnalytics';
 
 export default function App() {
   return (
@@ -34,6 +35,7 @@ export default function App() {
         <Route path="lists" element={<Lists />} />
         <Route path="contacts" element={<Contacts />} />
         <Route path="analytics" element={<Analytics />} />
+        <Route path="queue" element={<QueueAnalytics />} />
         <Route path="settings/smtp" element={<SmtpSettings />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

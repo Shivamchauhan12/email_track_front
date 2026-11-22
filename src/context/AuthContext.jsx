@@ -8,8 +8,14 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Remove JWTs left by versions that used browser-readable storage.
-    localStorage.removeItem('token');
+    // Security standard: purge any sensitive tokens from browser-accessible storage
+    try {
+      localStorage.removeItem('token');
+      localStorage.removeItem('jwt');
+      localStorage.removeItem('user');
+      sessionStorage.removeItem('token');
+      sessionStorage.removeItem('user');
+    } catch {}
     fetchUser();
   }, []);
 
@@ -33,8 +39,18 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = async () => {
-    await api.post('/api/auth/logout', {}, { skipAuthRedirect: true });
-    setUser(null);
+    try {
+      await api.post('/api/auth/logout', {}, { skipAuthRedirect: true });
+    } finally {
+      setUser(null);
+      try {
+        localStorage.removeItem('token');
+        localStorage.removeItem('jwt');
+        localStorage.removeItem('user');
+        sessionStorage.removeItem('token');
+        sessionStorage.removeItem('user');
+      } catch {}
+    }
   };
 
   return (

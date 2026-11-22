@@ -579,7 +579,7 @@ export default function Lists() {
               </div>
 
               <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg">
-                <table className="w-full text-xs sm:text-sm text-left">
+                <table className="w-full text-xs sm:text-sm text-left min-w-[500px]">
                   <thead className="bg-slate-50 dark:bg-slate-900/60 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 uppercase">
                     <tr>
                       <th className="px-4 py-2.5">Name</th>

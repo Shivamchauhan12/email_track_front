@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Mail, Users, BarChart3, Layout, ListFilter, X, Settings } from 'lucide-react';
+import { LayoutDashboard, Mail, Users, BarChart3, Layout, ListFilter, X, Settings, Layers } from 'lucide-react';
 import Brand from './Brand';
 
 const navItems = [
@@ -9,6 +9,7 @@ const navItems = [
   { to: '/contacts', icon: Users, label: 'Contacts' },
   { to: '/templates', icon: Layout, label: 'Templates' },
   { to: '/analytics', icon: BarChart3, label: 'Analytics' },
+  { to: '/queue', icon: Layers, label: 'Email Queue' },
   { to: '/settings/smtp', icon: Settings, label: 'SMTP Settings' },
 ];
 
