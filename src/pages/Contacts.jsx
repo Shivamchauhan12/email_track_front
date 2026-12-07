@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { Plus, Trash2, Upload, Search } from 'lucide-react';
+import { Plus, Trash2, Upload, Search, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { extractEmailsFromImages, formatEmailsForBulkImport } from '../utils/emailOcr';
 
 export default function Contacts() {
   const { user } = useAuth();
@@ -16,6 +17,8 @@ export default function Contacts() {
   const [bulknewListDesc, setBulknewListDesc] = useState('');
   const [bulkSelectedListId, setBulkSelectedListId] = useState('');
   const [bulkOnlyNewToList, setBulkOnlyNewToList] = useState(true);
+  const [ocrLoading, setOcrLoading] = useState(false);
+  const [ocrStatus, setOcrStatus] = useState('');
   const [availableLists, setAvailableLists] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -89,10 +92,64 @@ export default function Contacts() {
       setBulkSelectedListId('');
       setBulkListOption('none');
       setBulkOnlyNewToList(true);
+      setOcrStatus('');
       fetchContacts();
       fetchLists();
     } catch (err) {
       alert('Bulk import failed');
+    }
+  };
+
+  const handleExtractImages = async (fileList) => {
+    const files = Array.from(fileList || []).filter(f => f.type?.startsWith('image/'));
+    if (files.length === 0) return;
+
+    setOcrLoading(true);
+    setOcrStatus(`Preparing ${files.length} screenshot${files.length > 1 ? 's' : ''}...`);
+    try {
+      const extracted = await extractEmailsFromImages(files, ({ current, total }) => {
+        setOcrStatus(`Scanning screenshot ${current} of ${total}...`);
+      });
+
+      if (extracted.length === 0) {
+        setOcrStatus('No emails detected in the selected screenshots.');
+        return;
+      }
+
+      const existingEmails = new Set(
+        bulkText
+          .split('\n')
+          .map(line => line.split(',')[0]?.trim().toLowerCase())
+          .filter(Boolean)
+      );
+
+      const newEmails = extracted.filter(email => !existingEmails.has(email));
+      if (newEmails.length > 0) {
+        const formatted = formatEmailsForBulkImport(newEmails);
+        setBulkText(prev => (prev.trim() ? `${prev.trim()}\n${formatted}` : formatted));
+      }
+
+      setOcrStatus(
+        `Extracted ${extracted.length} unique email${extracted.length > 1 ? 's' : ''} (${newEmails.length} added to box).`
+      );
+    } catch (err) {
+      console.error('OCR extraction failed:', err);
+      setOcrStatus('Failed to extract emails from screenshots.');
+    } finally {
+      setOcrLoading(false);
+    }
+  };
+
+  const handleBulkPaste = (e) => {
+    const items = Array.from(e.clipboardData?.items || []);
+    const pastedImages = items
+      .filter(item => item.type?.startsWith('image/'))
+      .map(item => item.getAsFile())
+      .filter(Boolean);
+
+    if (pastedImages.length > 0) {
+      e.preventDefault();
+      handleExtractImages(pastedImages);
     }
   };
 
@@ -154,13 +211,51 @@ export default function Contacts() {
       )}
 
       {showBulk && (
-        <div className="card p-4 sm:p-6 space-y-4">
+        <div className="card p-4 sm:p-6 space-y-4" onPaste={handleBulkPaste}>
           <h3 className="font-semibold text-base sm:text-lg text-slate-900 dark:text-slate-100 mb-1">Bulk Import Contacts</h3>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Format: email, firstName, lastName, company, tags (one per line)</p>
 
+          {/* Client-side Screenshot OCR Extractor */}
+          <div
+            onDragOver={e => e.preventDefault()}
+            onDrop={e => {
+              e.preventDefault();
+              handleExtractImages(e.dataTransfer.files);
+            }}
+            className="p-3 bg-blue-50/60 dark:bg-blue-950/20 rounded-lg border border-dashed border-blue-300 dark:border-blue-800 space-y-2"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200">
+                <ImageIcon className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                <span>Extract emails from screenshots (100% free, runs in browser)</span>
+              </div>
+              <label className={`btn-secondary w-full sm:w-auto justify-center text-xs sm:text-sm py-2 sm:py-1.5 px-3 inline-flex items-center gap-1.5 cursor-pointer ${ocrLoading ? 'opacity-60 pointer-events-none' : ''}`}>
+                {ocrLoading ? <Loader2 className="w-4 h-4 sm:w-3.5 sm:h-3.5 animate-spin shrink-0" /> : <Upload className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />}
+                <span>{ocrLoading ? 'Scanning...' : 'Upload Screenshots'}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  disabled={ocrLoading}
+                  className="hidden"
+                  onChange={e => {
+                    handleExtractImages(e.target.files);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            </div>
+            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              Select multiple screenshots<span className="hidden sm:inline">, drag &amp; drop, or press <kbd className="px-1 py-0.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-[10px]">Ctrl+V</kbd> to paste</span>. Sets <code>firstName</code> = email and leaves other fields empty.
+            </p>
+            {ocrStatus && (
+              <p className="text-xs font-medium text-blue-700 dark:text-blue-300 break-words">{ocrStatus}</p>
+            )}
+          </div>
+
           <form onSubmit={handleBulk} className="space-y-4">
             <textarea
-              className="input font-mono text-xs sm:text-sm"
+              className="input w-full font-mono text-xs sm:text-sm"
               rows={5}
               value={bulkText}
               onChange={e => setBulkText(e.target.value)}
@@ -246,23 +341,23 @@ export default function Contacts() {
               )}
 
               {bulkListOption !== 'none' && (
-                <label className="flex items-center gap-2 pt-1 text-xs sm:text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
+                <label className="flex items-start sm:items-center gap-2 pt-1 text-xs sm:text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={bulkOnlyNewToList}
                     onChange={e => setBulkOnlyNewToList(e.target.checked)}
-                    className="rounded text-blue-600 dark:accent-blue-500"
+                    className="mt-0.5 sm:mt-0 shrink-0 rounded text-blue-600 dark:accent-blue-500"
                   />
                   <span>Only add newly created emails to this list (exclude existing contacts)</span>
                 </label>
               )}
             </div>
 
-            <div className="flex gap-2">
-              <button type="submit" className="btn-primary text-xs sm:text-sm py-2 px-6">
+            <div className="flex flex-col sm:flex-row gap-2">
+              <button type="submit" className="btn-primary w-full sm:w-auto text-xs sm:text-sm py-2.5 sm:py-2 px-6">
                 Complete Import
               </button>
-              <button type="button" onClick={() => setShowBulk(false)} className="btn-secondary text-xs sm:text-sm py-2 px-6">
+              <button type="button" onClick={() => setShowBulk(false)} className="btn-secondary w-full sm:w-auto text-xs sm:text-sm py-2.5 sm:py-2 px-6">
                 Cancel
               </button>
             </div>
