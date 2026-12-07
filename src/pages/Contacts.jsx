@@ -15,6 +15,7 @@ export default function Contacts() {
   const [bulkNewListName, setBulkNewListName] = useState('');
   const [bulknewListDesc, setBulknewListDesc] = useState('');
   const [bulkSelectedListId, setBulkSelectedListId] = useState('');
+  const [bulkOnlyNewToList, setBulkOnlyNewToList] = useState(true);
   const [availableLists, setAvailableLists] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -69,12 +70,15 @@ export default function Contacts() {
         listOption: bulkListOption,
         listId: bulkSelectedListId,
         newListName: bulkNewListName,
-        listDescription: bulknewListDesc
+        listDescription: bulknewListDesc,
+        onlyNewToList: bulkOnlyNewToList
       });
 
       let alertMsg = `Import completed!\n• Created: ${res.data.created}\n• Skipped (existing): ${res.data.skipped}`;
       if (res.data.listId) {
-        alertMsg += `\n• Added to List ID: ${res.data.listId}`;
+        alertMsg += `\n• Added to List ID: ${res.data.listId} (${res.data.addedToList ?? res.data.created} contacts)`;
+      } else if (bulkListOption === 'create') {
+        alertMsg += `\n• New list was not created (no new contacts to add)`;
       }
 
       alert(alertMsg);
@@ -84,6 +88,7 @@ export default function Contacts() {
       setBulknewListDesc('');
       setBulkSelectedListId('');
       setBulkListOption('none');
+      setBulkOnlyNewToList(true);
       fetchContacts();
       fetchLists();
     } catch (err) {
@@ -238,6 +243,18 @@ export default function Contacts() {
                     ))}
                   </select>
                 </div>
+              )}
+
+              {bulkListOption !== 'none' && (
+                <label className="flex items-center gap-2 pt-1 text-xs sm:text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={bulkOnlyNewToList}
+                    onChange={e => setBulkOnlyNewToList(e.target.checked)}
+                    className="rounded text-blue-600 dark:accent-blue-500"
+                  />
+                  <span>Only add newly created emails to this list (exclude existing contacts)</span>
+                </label>
               )}
             </div>
 
