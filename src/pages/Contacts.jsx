@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { Plus, Trash2, Upload, Search, Image as ImageIcon, Loader2 } from 'lucide-react';
@@ -19,6 +19,7 @@ export default function Contacts() {
   const [bulkOnlyNewToList, setBulkOnlyNewToList] = useState(true);
   const [ocrLoading, setOcrLoading] = useState(false);
   const [ocrStatus, setOcrStatus] = useState('');
+  const ocrInProgressRef = useRef(false);
   const [availableLists, setAvailableLists] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -101,9 +102,11 @@ export default function Contacts() {
   };
 
   const handleExtractImages = async (fileList) => {
+    if (ocrInProgressRef.current) return;
     const files = Array.from(fileList || []).filter(f => f.type?.startsWith('image/'));
     if (files.length === 0) return;
 
+    ocrInProgressRef.current = true;
     setOcrLoading(true);
     setOcrStatus(`Preparing ${files.length} screenshot${files.length > 1 ? 's' : ''}...`);
     try {
@@ -116,31 +119,37 @@ export default function Contacts() {
         return;
       }
 
-      const existingEmails = new Set(
-        bulkText
-          .split('\n')
-          .map(line => line.split(',')[0]?.trim().toLowerCase())
-          .filter(Boolean)
-      );
+      let addedCount = 0;
+      setBulkText(prev => {
+        const existingEmails = new Set(
+          prev
+            .split('\n')
+            .map(line => line.split(',')[0]?.trim().toLowerCase())
+            .filter(Boolean)
+        );
 
-      const newEmails = extracted.filter(email => !existingEmails.has(email));
-      if (newEmails.length > 0) {
+        const newEmails = extracted.filter(email => !existingEmails.has(email));
+        addedCount = newEmails.length;
+        if (newEmails.length === 0) return prev;
+
         const formatted = formatEmailsForBulkImport(newEmails);
-        setBulkText(prev => (prev.trim() ? `${prev.trim()}\n${formatted}` : formatted));
-      }
+        return prev.trim() ? `${prev.trim()}\n${formatted}` : formatted;
+      });
 
       setOcrStatus(
-        `Extracted ${extracted.length} unique email${extracted.length > 1 ? 's' : ''} (${newEmails.length} added to box).`
+        `Extracted ${extracted.length} unique email${extracted.length > 1 ? 's' : ''} (${addedCount} added to box).`
       );
     } catch (err) {
       console.error('OCR extraction failed:', err);
       setOcrStatus('Failed to extract emails from screenshots.');
     } finally {
+      ocrInProgressRef.current = false;
       setOcrLoading(false);
     }
   };
 
   const handleBulkPaste = (e) => {
+    if (ocrInProgressRef.current) return;
     const items = Array.from(e.clipboardData?.items || []);
     const pastedImages = items
       .filter(item => item.type?.startsWith('image/'))
